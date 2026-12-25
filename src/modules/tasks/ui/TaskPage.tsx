@@ -3,6 +3,7 @@
 import { ChevronLeft, CircleAlert, SearchX, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { DoSoon } from "@/modules/scheduling/ui/DoSoon";
 import { api } from "@/shared/http/client";
 import { isCode, messageOf } from "@/shared/http/problems";
 import { useLeaveGuard } from "@/shared/http/useLeaveGuard";
@@ -87,7 +88,7 @@ function Loaded({ task, gone }: { task: TaskDTO; gone: boolean }) {
   const status = moving ?? task.status;
   return (
     <>
-      <PageHeader title={task.title} actions={<><Back /><Button variant="danger" onClick={() => setDeleting(true)}><Trash2 aria-hidden />Xóa</Button></>} />
+      <PageHeader title={task.title} actions={<><Back />{status !== "completed" && <DoSoon task={{ taskId: task.id }} />}<Button variant="danger" onClick={() => setDeleting(true)}><Trash2 aria-hidden />Xóa</Button></>} />
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr] lg:gap-6 xl:grid-cols-[minmax(0,720px)_minmax(0,1fr)]">
         <Card aria-label="Chi tiết task" className="lg:order-1">
           <form ref={form.formRef} noValidate aria-label="Chi tiết task" className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>

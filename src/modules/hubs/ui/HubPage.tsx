@@ -1,20 +1,23 @@
 "use client";
 
-import { Check, ChevronsUpDown, CircleAlert, Ellipsis, ImageUp, Link2, LogOut, Pencil, Plus, SearchX, Trash2, Users } from "lucide-react";
+import { CalendarCheck2, Check, ChevronsUpDown, CircleAlert, Ellipsis, ImageUp, Link2, LogOut, Pencil, Plus, SearchX, Trash2, Users } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { HubTaskDTO } from "@/modules/hub-tasks/domain";
 import { BACKLOG, readFilters, shows } from "@/modules/hub-tasks/plan";
+import { calendarFilters } from "@/modules/hub-tasks/calendar-view";
 import { clip, useHubWork } from "@/modules/hub-tasks/queries";
 import { openTask } from "@/modules/hub-tasks/ui/address";
 import { Board } from "@/modules/hub-tasks/ui/Board";
 import { BoardTools } from "@/modules/hub-tasks/ui/BoardTools";
+import { HubCalendar } from "@/modules/hub-tasks/ui/HubCalendar";
 import { HubTaskForm } from "@/modules/hub-tasks/ui/HubTaskForm";
 import { Overview } from "@/modules/hub-tasks/ui/Overview";
 import { Plan } from "@/modules/hub-tasks/ui/Plan";
 import { SprintSheet } from "@/modules/hub-tasks/ui/SprintSheet";
 import { TaskPanel } from "@/modules/hub-tasks/ui/TaskPanel";
 import { TrashSheet } from "@/modules/hub-tasks/ui/TrashSheet";
+import { usePlanner } from "@/modules/scheduling/ui/Planner";
 import { isCode, messageOf } from "@/shared/http/problems";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
@@ -78,8 +81,8 @@ const NOBODY: never[] = [];
 /** The overview, the plan, the board and the group itself. Which one is open, what is filtered and which task is open are in the address. */
 function Living({ hub, leaving, setLeaving, onLeft }: { hub: HubDTO; leaving: boolean; setLeaving: (open: boolean) => void; onLeft: () => void }) {
   const router = useRouter(), params = useSearchParams(), asked = params.get("tab") ?? "", task = params.get("task");
-  const tab = asked in GROUP ? (asked as GroupTab) : asked === "plan" || asked === "board" ? asked : !asked && FILTERS.some((name) => params.has(name)) ? "board" : "overview", inGroup = tab in GROUP;
-  const others = useHubs().data?.items ?? [], votes = useVotes(hub.id).data, { now, when } = useClock();
+  const tab = asked in GROUP ? (asked as GroupTab) : asked === "plan" || asked === "board" || asked === "calendar" ? asked : !asked && FILTERS.some((name) => params.has(name)) ? "board" : "overview", inGroup = tab in GROUP;
+  const others = useHubs().data?.items ?? [], votes = useVotes(hub.id).data, { me, now, when } = useClock(), schedule = usePlanner();
   const waiting = votes?.items.filter((vote) => waitsForMe(vote, now)).length ?? 0;
   const deletion = votes?.options.find(({ action }) => action === "delete_hub");
   const [deleting, setDeleting] = useState(false), [trash, setTrash] = useState(false);
@@ -87,6 +90,7 @@ function Living({ hub, leaving, setLeaving, onLeft }: { hub: HubDTO; leaving: bo
   const [adding, setAdding] = useState(false), [planning, setPlanning] = useState(false);
   const work = useHubWork(hub.id, !inGroup || task !== null || adding, useMembers(hub.id).data ?? NOBODY);
   const sprints = work.data?.sprints ?? [], filters = readFilters(params, sprints, work.data?.labels);
+  const myWork = work.data?.tasks.some(({ status, assignees }) => status !== "done" && assignees.some(({ userId, done }) => userId === me && !done));
   const sprint = tab === "board" ? sprints.find(({ id, state }) => id === filters.sprint && state !== "completed") : undefined;
   // Not a key on the panel: that would take the pressed tab away from the keyboard.
   const rows = useRef<HTMLDivElement>(null);
@@ -97,7 +101,7 @@ function Living({ hub, leaving, setLeaving, onLeft }: { hub: HubDTO; leaving: bo
   };
   /** Says so when the new task is not on the screen. */
   const added = (one: HubTaskDTO) => {
-    const away = inGroup || tab === "overview", hidden = away || (tab === "board" && !shows(filters)(one));
+    const away = inGroup || tab === "overview" || tab === "calendar", hidden = away || (tab === "board" && !shows(filters)(one));
     if (hidden) toast({ title: `Đã thêm “${clip(one.title)}”`, description: away ? undefined : "Bộ lọc đang ẩn task này.", tone: "success", action: { label: "Mở", onClick: () => openTask(one.id) } });
   };
   const waits = waiting > 0 && <><span aria-hidden className="font-semibold text-(--glass-accent-ink) tabular-nums">{waiting}</span><span className="sr-only">, {waiting} đang chờ phiếu của bạn</span></>;
@@ -134,14 +138,17 @@ function Living({ hub, leaving, setLeaving, onLeft }: { hub: HubDTO; leaving: bo
         </>} />
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3 md:mb-4">
         <StripTabs label="Mục của Hub" current={address(inGroup ? "members" : tab)} className="max-w-full"
-          tabs={[{ href: address("overview"), label: "Tổng quan" }, { href: address("plan"), label: "Kế hoạch" }, { href: address("board"), label: "Board" }, { href: address("members"), label: <>Nhóm{!inGroup && waits}</> }]} />
+          tabs={[{ href: address("overview"), label: "Tổng quan" }, { href: address("plan"), label: "Kế hoạch" }, { href: address("board"), label: "Board" }, { href: address("calendar"), label: "Lịch" }, { href: address("members"), label: <>Nhóm{!inGroup && waits}</> }]} />
         <div className="ml-auto min-w-0 max-md:ml-0 max-md:w-full empty:hidden">
+          {tab === "overview" && myWork && <Button onClick={() => schedule({ trigger: "balance_hub_workload", hubId: hub.id })}><CalendarCheck2 aria-hidden />Xếp phần việc của tôi</Button>}
           {tab === "board" && work.data && work.data.tasks.length + sprints.length > 0 && <BoardTools filters={filters} sprints={sprints} labels={work.data.labels} members={work.members} list={params.get("view") === "list"} />}
+          {tab === "calendar" && work.data && <BoardTools filters={calendarFilters(params, sprints, work.data.labels)} sprints={sprints} labels={work.data.labels} members={work.members} list={null} />}
           {tab === "plan" && sprints.length > 0 && <Button onClick={() => setPlanning(true)}><Plus aria-hidden />Tạo Sprint</Button>}
         </div>
       </div>
       {tab === "overview" ? <Overview hub={hub} onInvite={() => setInviting(true)} onIcon={() => setPicking(true)} onAddTask={() => setAdding(true)} />
         : tab === "board" ? <Board work={work} filters={filters} onAdd={() => setAdding(true)} onAdded={added} />
+        : tab === "calendar" ? <HubCalendar work={work} filters={calendarFilters(params, sprints, work.data?.labels)} />
         : tab === "plan" ? <Plan work={work} onAdd={() => setAdding(true)} onAddSprint={() => setPlanning(true)} />
         : (
           <ScrollPanel ref={rows} label={GROUP[tab as GroupTab]} className="hub-part h-(--hub-part)"

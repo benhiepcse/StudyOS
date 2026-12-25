@@ -24,6 +24,7 @@
   position: sticky; z-index: var(--z-shell); top: var(--bar-top); max-width: 1480px; margin-inline: auto;
   padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right));
 }
+.top-bar__body, .tab-bar__body { --elevation: var(--elevation-4); }
 .top-bar__body { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 8px 0 14px; }
 .top-bar__logo { display: flex; flex: none; align-items: center; gap: 9px; border-radius: 10px; font: 780 17px var(--font-title); letter-spacing: -.03em; }
 .top-bar__logo img { width: 34px; height: 34px; }
@@ -41,7 +42,7 @@
 /* The pill on the open screen, in both bars. */
 .nav-pill {
   position: absolute; z-index: -1; inset: 0 auto 0 0; width: 100%; border-radius: 999px; pointer-events: none; forced-color-adjust: none;
-  background: var(--nav-pill); box-shadow: inset 1px 1.5px 0 -.5px rgb(from var(--on-nav-pill) r g b / .55);
+  background: var(--gel-light), var(--nav-pill); box-shadow: var(--gel-shadow);
 }
 a.top-bar__item[aria-current], .top-bar__item[data-holds="true"], .tab-bar__item[aria-current] { color: var(--on-nav-pill); forced-color-adjust: none; }
 

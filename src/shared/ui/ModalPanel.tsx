@@ -17,6 +17,8 @@ export interface ModalProps {
   description?: string;
   /** The actions, right-aligned; the confirming one last. Buttons here may be glass or solid. */
   footer?: ReactNode;
+  /** Room for two columns from 768 px. For a preview or a comparison, not for a form. */
+  wide?: boolean;
   children?: ReactNode;
   /** Gets the focus on closing when the control that opened the panel is gone, such as the list of a deleted row. Without
       it that is the panel around this one, or else the page's <main>. */
@@ -72,7 +74,7 @@ function giveBackFocus({ openers, around, returnFocus }: Origin) {
 }
 
 /** The frosted panel that Dialog and Sheet share: a dimmed page, a title, scrolling content, a footer. */
-export function ModalPanel({ open, onOpenChange, title, description, footer, children, returnFocus, sheet = false }: ModalProps & { sheet?: boolean }) {
+export function ModalPanel({ open, onOpenChange, title, description, footer, wide, children, returnFocus, sheet = false }: ModalProps & { sheet?: boolean }) {
   const origin = useRef<Origin>({ openers: [], around: null });
   const drag = useSheetDrag(open, () => onOpenChange(false));
 
@@ -91,7 +93,7 @@ export function ModalPanel({ open, onOpenChange, title, description, footer, chi
           <Glass data-modal="" material="elevated" radius={sheet ? 28 : 24}
             className={cn("overlay fixed z-(--z-overlay) flex flex-col outline-none", sheet
               ? "sheet inset-x-2 bottom-[max(8px,env(safe-area-inset-bottom))] max-h-[calc(100dvh-48px-env(safe-area-inset-bottom))]"
-              : "inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(400px,calc(100vw-32px))]")}>
+              : ["inset-0 m-auto h-fit max-h-[calc(100dvh-32px)]", wide ? "w-[min(980px,calc(100vw-32px))]" : "w-[min(400px,calc(100vw-32px))]"])}>
             <div {...(sheet && drag)} className={cn("relative px-6 pb-3", sheet ? "touch-none pt-7" : "pt-6")}>
               {sheet && <span aria-hidden className="absolute top-2.5 left-1/2 h-[5px] w-9 -translate-x-1/2 rounded-full bg-(--control-edge) opacity-60" />}
               <D.Title className="pr-10 text-[17px] leading-6 font-semibold">{title}</D.Title>

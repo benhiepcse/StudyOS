@@ -46,6 +46,13 @@ export function HubTaskFields({ task, members, sprints, values, problems, set }:
         <p className="mt-1.5 text-[13px] text-(--text-2)">Không chọn giờ thì hạn là 23:59.</p>
       </div>
       <div>
+        <div className="grid items-start gap-3 min-[400px]:grid-cols-2">
+          <DateField label="Dự kiến làm từ" today={today} weekStart={weekStart} value={values.planned.start.date} error={problems["planned.start"] ?? problems.planned} onValueChange={(date) => set({ planned: { ...values.planned, start: { ...values.planned.start, date } } })} />
+          <DateField label="Đến ngày" today={today} weekStart={weekStart} value={values.planned.end.date} error={problems["planned.end"]} onValueChange={(date) => set({ planned: { ...values.planned, end: { ...values.planned.end, date } } })} />
+        </div>
+        <p className="mt-1.5 text-[13px] text-(--text-2)">Hiện trên lịch của nhóm. Không đổi hạn.</p>
+      </div>
+      <div>
         <p aria-hidden className="mb-1.5 text-[13px] font-semibold">Mức ưu tiên</p>
         <Segmented label="Mức ưu tiên" options={PRIORITIES} value={values.priority} onValueChange={(priority) => set({ priority })} />
       </div>

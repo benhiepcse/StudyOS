@@ -15,8 +15,8 @@ export interface StatCardProps {
 export function StatCard({ module, icon, label, value, note }: StatCardProps) {
   return (
     <Card className="flex items-start gap-3 p-4 max-sm:flex-col max-sm:gap-2 xl:flex-col xl:justify-between">
-      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[10px] text-(--on-module) [&_svg]:size-[18px]"
-        style={{ background: `var(--mod-${module})` }}>
+      <span aria-hidden className="tile grid size-10 shrink-0 place-items-center rounded-[12px] text-(--on-module) [&_svg]:size-[18px]"
+        style={{ backgroundColor: `var(--mod-${module})` }}>
         {icon}
       </span>
       <div className="min-w-0">

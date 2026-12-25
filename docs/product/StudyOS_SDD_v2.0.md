@@ -275,7 +275,7 @@ Chung cho mọi route: `/api/v1`, JSON, cookie phiên HttpOnly. Lệnh ghi kèm 
 | Mã | Ý nghĩa |
 |---|---|
 | 401, 403, 404 | Chưa đăng nhập; bị cấm; không có hoặc không được biết là có |
-| 409 | `VERSION_CONFLICT`, `IDEMPOTENCY_MISMATCH`, `STALE_PLAN`, `ACTIVE_SESSION`; lịch: `TIME_BLOCK_OVERLAP`, `TIME_BLOCK_LOCKED`, `EVENT_LOCKED`, `TASK_COMPLETED`, `SEMESTER_NOT_EMPTY`; Hub: `HUB_FULL`, `HUB_LIMIT`, `INVITE_LIMIT`, `VOTE_WAIT`, `VOTE_NOT_ALLOWED`, `VOTE_CLOSED`. Danh sách đủ ở `src/shared/http/errors.ts` |
+| 409 | `VERSION_CONFLICT`, `IDEMPOTENCY_MISMATCH`, `STALE_PLAN`, `FOCUS_RUNNING`; lịch: `TIME_BLOCK_OVERLAP`, `TIME_BLOCK_LOCKED`, `EVENT_LOCKED`, `TASK_COMPLETED`, `SEMESTER_NOT_EMPTY`; Hub: `HUB_FULL`, `HUB_LIMIT`, `INVITE_LIMIT`, `VOTE_WAIT`, `VOTE_NOT_ALLOWED`, `VOTE_CLOSED`. Danh sách đủ ở `src/shared/http/errors.ts` |
 | 403, 404 của Hub | `HUB_REMOVED` 403: đã bị đưa ra khỏi Hub; `INVITE_INVALID` 404: mã sai, hết hạn hay thu hồi đều trả như nhau. `OTHER_PERSON` 409: trang mở bằng tài khoản khác |
 | 422, 429 | Dữ liệu sai; quá giới hạn |
 
@@ -318,8 +318,9 @@ Chung cho mọi route: `/api/v1`, JSON, cookie phiên HttpOnly. Lệnh ghi kèm 
 | `purge_trash` | 6 | Dọn thùng rác quá 30 ngày |
 | `close_vote` | 7 | Đóng biểu quyết hết hạn |
 | `purge_hub` | 7 | Xóa hẳn Hub quá 30 ngày |
-| `reminder` | 10 | Nhắc hạn, lịch thi, lịch họp |
 | `day_end_check` | 11 | Báo việc chưa xong, dẫn tới Balance Overdue Tasks. Không tự tạo đề xuất |
+
+Nhắc hạn, lịch thi, lịch họp và phiên học (Đợt 10) không phải job trong hàng đợi: mỗi phút, trước khi chạy hàng đợi, `app.send_reminders()` tìm việc tới giờ nhắc mà chưa báo.
 
 Job nhận bằng `SKIP LOCKED`, có thời hạn giữ, thử lại tăng dần, và chạy lại không gây trùng.
 

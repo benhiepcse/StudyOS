@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { ProfileDTO } from "@/modules/identity/service";
+import { ME, sameBut, shareVersion } from "@/modules/identity/profileVersion";
 import { api, checkPerson } from "@/shared/http/client";
 import { ApiError } from "@/shared/http/errors";
 import { useLeaveGuard } from "@/shared/http/useLeaveGuard";
@@ -16,14 +17,13 @@ import { Select } from "@/shared/ui/Select";
 import { fieldErrors, messageOf } from "../problems";
 
 type Values = Omit<ProfileDTO, "version">;
-const KEY = ["me"];
 const DAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const WEEK = [1, 2, 3, 4, 5, 6, 0].map((day) => ({ value: String(day), label: DAYS[day]! }));
 
 export function ProfileForm({ userId, initial }: { userId: string; initial: ProfileDTO }) {
   useEffect(() => checkPerson(userId), [userId]);
   const router = useRouter(), cache = useQueryClient(), saveKey = useSaveKey();
-  const { data: latest } = useQuery({ queryKey: KEY, queryFn: () => api<ProfileDTO>("GET", "/me"), initialData: initial });
+  const { data: latest } = useQuery({ queryKey: ME, queryFn: () => api<ProfileDTO>("GET", "/me"), initialData: initial });
   // `base` is the profile that the first change was made to. A newer one from the server must not slip in under the changes:
   // saving with the version of `base` then gives a conflict, as it should.
   const [edit, setEdit] = useState<{ base: ProfileDTO; changes: Partial<Values> } | null>(null);
@@ -62,11 +62,13 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
       return setNote("Không có gì thay đổi.");
     }
     setSaving(true);
-    const { version } = profile;
+    // The hours form of this page raises the same number. When nothing else has changed, that is no conflict.
+    const version = sameBut(latest, profile) ? Math.max(latest.version, profile.version) : profile.version;
     try {
       const saved = await api<ProfileDTO>("PATCH", "/me", changed, { version, idempotencyKey: saveKey.keyFor([version, changed]) });
       saveKey.saved();
-      cache.setQueryData(KEY, saved);
+      cache.setQueryData(ME, saved);
+      shareVersion(cache, saved.version);
       setEdit((now) => (now === edit || !now ? null : { ...now, base: saved })); // typed while it was being saved
       setProblems({});
       setNote("Đã lưu.");
@@ -83,7 +85,7 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
   async function reload() {
     try {
       const base = await api<ProfileDTO>("GET", "/me");
-      cache.setQueryData(KEY, base);
+      cache.setQueryData(ME, base);
       setEdit((old) => old && { ...old, base });
       setProblems({});
       setFailure("Hồ sơ đã được sửa ở nơi khác nên thay đổi của bạn chưa được lưu. Phần bạn vừa sửa vẫn còn đây, phần còn lại là bản mới nhất. Bấm Lưu lần nữa để lưu.");

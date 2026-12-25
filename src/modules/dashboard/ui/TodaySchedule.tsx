@@ -39,8 +39,8 @@ function Row({ item, today, timezone }: { item: CalendarItem; today: string; tim
   const title = <span className="block text-[15px] leading-5 font-medium wrap-anywhere">{item.title}</span>;
   return (
     <li className="flex items-start gap-3 border-b border-(--separator) py-2.5 last:border-0">
-      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[10px] text-(--on-module) [&_svg]:size-[18px]"
-        style={{ background: `var(--mod-${item.color ?? "calendar"})` }}><Icon /></span>
+      <span aria-hidden className="tile grid size-9 shrink-0 place-items-center rounded-[10px] text-(--on-module) [&_svg]:size-[18px]"
+        style={{ backgroundColor: `var(--mod-${item.color ?? "calendar"})` }}><Icon /></span>
       <div className="min-w-0 flex-1">
         {href ? <Link href={href} className="block rounded-lg pointer-coarse:py-3">{title}</Link> : title}
         <p className="mt-0.5 text-[13px] text-(--text-2)">

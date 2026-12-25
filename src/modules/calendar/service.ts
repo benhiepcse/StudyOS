@@ -142,6 +142,7 @@ export async function updateBlock(
       end_at = ${endAt},
       locked = ${locked ?? before.locked},
       placement = ${start || end ? "placed" : tx`placement`},
+      origin = ${start || end ? "manual" : tx`origin`},
       version = version + 1,
       updated_at = now()
     where id = ${id} and version = ${version} and deleted_at is null`.catch(overlapError);

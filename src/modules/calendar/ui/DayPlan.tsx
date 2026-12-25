@@ -1,9 +1,12 @@
 "use client";
 
-import { CalendarClock, CircleAlert, Plus } from "lucide-react";
+import { CalendarCheck2, CalendarClock, CircleAlert, Plus } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useSubjects } from "@/modules/academic/queries";
+import { usePlanner } from "@/modules/scheduling/ui/Planner";
+import { Warnings } from "@/modules/scheduling/ui/Warnings";
 import { isOverdue, type TaskDTO } from "@/modules/tasks/domain";
 import { OPEN, useTaskList, useTaskWrites } from "@/modules/tasks/queries";
 import { DeleteTask } from "@/modules/tasks/ui/DeleteTask";
@@ -33,10 +36,18 @@ const Stale = ({ error }: { error: unknown }) => <p role="alert" className="pt-2
 export function DayPlan() {
   const { timezone } = usePerson(), now = useNow();
   const today = localParts(now, timezone).date;
+  const plan = usePlanner(), asked = useSearchParams().get("plan");
+  // From the notice at the end of the day. Out of the address at once, so that a reload does not ask again.
+  useEffect(() => {
+    if (asked !== "overdue" || !window.location.search) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    plan({ trigger: "balance_overdue" });
+  }, [asked, plan]);
   return (
     <>
-      <PageHeader title="Hôm nay" />
+      <PageHeader title="Hôm nay" actions={<Button variant="primary" onClick={() => plan({ trigger: "optimize_today" })}><CalendarCheck2 aria-hidden />Xếp lịch hôm nay</Button>} />
       <p className="mb-4 text-sm text-(--text-2)">{WEEKDAY_NAMES[weekdayOf(today)]}, {showDate(today)}</p>
+      <Warnings className="mb-4 lg:mb-6" />
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr] lg:gap-6">
         <DueTasks today={today} now={now} timezone={timezone} />
         <Sessions today={today} now={now} timezone={timezone} />
@@ -47,7 +58,7 @@ export function DayPlan() {
 
 function DueTasks({ today, now, timezone }: { today: string; now: number; timezone: string }) {
   // Open tasks come with the closest due date first, so what is overdue or due today is at the start of the list.
-  const list = useTaskList({ status: OPEN }), subjects = useSubjects(), writes = useTaskWrites();
+  const list = useTaskList({ status: OPEN }), subjects = useSubjects(), writes = useTaskWrites(), plan = usePlanner();
   const [deleting, setDeleting] = useState<{ task: TaskDTO; open: boolean } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   useRowFocus(box);
@@ -72,7 +83,10 @@ function DueTasks({ today, now, timezone }: { today: string; now: number; timezo
     <div ref={box} tabIndex={-1} role="group" aria-label="Việc của hôm nay" className="grid gap-4 rounded-[24px] outline-none lg:gap-6">
       {overdue.length > 0 && (
         <Card aria-labelledby="overdue">
-          <h2 id="overdue" className={TITLE}>Quá hạn</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="overdue" className={TITLE}>Quá hạn</h2>
+            <Button onClick={() => plan({ trigger: "balance_overdue" })}>Xếp lại việc trễ</Button>
+          </div>
           {rows(overdue)}
           {!due.length && more}
         </Card>

@@ -103,7 +103,7 @@ export const CardFace = memo(function CardFace({ task, view, row = false, outsid
       {!row && task.blockedReason && <span className="line-clamp-2 text-[13px] wrap-anywhere text-(--text-2)">Vì: {task.blockedReason}</span>}
       {!row && parts && (
         <span className="flex items-center gap-2.5 text-[13px] text-(--text-2) tabular-nums">
-          <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-(--flat-trough)"><span className="block h-full rounded-full bg-primary" style={{ width: `${(task.partsDone / task.partsTotal) * 100}%` }} /></span>
+          <span aria-hidden className="recess h-1.5 flex-1 overflow-hidden rounded-full bg-(--flat-trough)"><span className="bar block h-full rounded-full bg-primary" style={{ width: `${(task.partsDone / task.partsTotal) * 100}%` }} /></span>
           <span>{parts}</span>
         </span>
       )}

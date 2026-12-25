@@ -45,8 +45,8 @@ export function Button({ variant = "glass", size = "md", loading = false, disabl
 
   if (solid || scope === "inside") {
     const fill = disabled ? "bg-(--flat-trough) text-foreground"
-      : variant === "primary" ? "bg-primary text-primary-foreground"
-      : solid ? "bg-destructive text-destructive-foreground"
+      : variant === "primary" ? "gel gel--accent"
+      : solid ? "gel bg-destructive text-destructive-foreground"
       : variant === "danger" ? "bg-(--flat-chip) text-(--glass-danger-ink)"
       : "bg-(--flat-chip) text-foreground";
     return <button {...props} style={style} className={cn("glass--press flat-button relative", fill, classes)}>{content}</button>;
@@ -73,7 +73,7 @@ export function ButtonLink({ variant = "glass", size = "md", className, children
   const classes = shape(size, className);
   const content = <span className={CONTENT}>{children}</span>;
   if (variant === "primary" || scope === "inside") {
-    const fill = variant === "primary" ? "bg-primary text-primary-foreground" : "bg-(--flat-chip) text-foreground";
+    const fill = variant === "primary" ? "gel gel--accent" : "bg-(--flat-chip) text-foreground";
     return <Link {...rest} className={cn("glass--press flat-button relative", fill, classes)}>{content}</Link>;
   }
   return <Glass {...rest} as={Link} material="clear" radius={999} interactive className={classes}>{content}</Glass>;

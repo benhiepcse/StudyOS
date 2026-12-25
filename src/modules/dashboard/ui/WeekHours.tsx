@@ -42,10 +42,10 @@ export function WeekHours({ days, now }: { days: DashboardDTO["days"]; now: numb
                       <div className="flex h-36 w-full flex-col items-center justify-end gap-0.5 border-b border-(--separator)">
                         {totals[i]! > 0 && <span className="text-xs font-semibold tabular-nums">{inHours(totals[i]!)}</span>}
                         {PARTS.filter(({ key }) => day[key]).map(({ key, color }, at) => (
-                          <span key={key} className={cn("w-6", at === 0 && "rounded-t")} style={{ height: `${(day[key] / most) * 80}%`, background: color }} />
+                          <span key={key} className={cn("bar w-7", at === 0 && "rounded-t-lg")} style={{ height: `${(day[key] / most) * 80}%`, backgroundColor: color }} />
                         ))}
                       </div>
-                      <span className={cn("mt-1.5 text-[13px]", day.date === today ? "rounded-full bg-primary px-2 font-bold text-primary-foreground" : "text-(--text-2)")}>{WEEKDAYS[weekdayOf(day.date)]}</span>
+                      <span className={cn("mt-1.5 text-[13px]", day.date === today ? "gel--accent rounded-full px-2 font-bold" : "text-(--text-2)")}>{WEEKDAYS[weekdayOf(day.date)]}</span>
                     </div>
                   </Tooltip>
                 </li>

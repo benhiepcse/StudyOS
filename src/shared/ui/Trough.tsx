@@ -12,7 +12,7 @@ export function Trough({ as: Host = "div", radius = 999, className, ...rest }: {
   const classes = cn("control-edge flex h-9 w-full items-center rounded-full pointer-coarse:h-11", className);
   return scope === "page"
     ? <Glass {...rest} as={Host} material="frosted" radius={radius} className={classes} />
-    : <Host {...rest} style={{ borderRadius: radius }} className={cn("bg-(--flat-trough)", classes)} />;
+    : <Host {...rest} style={{ borderRadius: radius }} className={cn("recess bg-(--flat-trough)", classes)} />;
 }
 
 export interface FieldTexts {

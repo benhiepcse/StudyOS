@@ -65,7 +65,7 @@ const ROW = "flex w-full gap-2.5 rounded-xl px-2 py-2 text-left text-sm pointer-
 
 function Item({ item, onRead }: { item: NotificationDTO; onRead: () => void }) {
   const { timezone } = usePerson(), now = useNow();
-  const { text, href } = notificationText(item);
+  const { text, href } = notificationText(item, { timezone, now });
   const { date, time } = localParts(item.createdAt, timezone);
   const content = (
     <>

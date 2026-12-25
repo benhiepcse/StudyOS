@@ -6,6 +6,7 @@ import { ChangePasswordForm } from "@/modules/identity/ui/ChangePasswordForm";
 import { MotionSetting } from "@/modules/identity/ui/settings/MotionSetting";
 import { ProfileForm } from "@/modules/identity/ui/settings/ProfileForm";
 import { ThemeSetting } from "@/modules/identity/ui/settings/ThemeSetting";
+import { HoursForm } from "@/modules/scheduling/ui/HoursForm";
 import { SignOutButton } from "@/modules/identity/ui/SignOutButton";
 import { requireUser } from "@/shared/auth/session";
 import { withActor } from "@/shared/db/client";
@@ -21,8 +22,9 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Cài đặt" />
       <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        <Part title="Hồ sơ"><ProfileForm userId={id} initial={profile} /></Part>
+        <Part id="gio-hoc" title="Giờ học của tôi" note="App chỉ đề xuất lịch trong những giờ này."><HoursForm /></Part>
         <div className="grid gap-4">
+          <Part title="Hồ sơ"><ProfileForm userId={id} initial={profile} /></Part>
           <Part title="Giao diện" note="Chỉ áp dụng trên thiết bị này."><div className="grid gap-5"><ThemeSetting /><MotionSetting /></div></Part>
           <Part title="Tài khoản" note={`Bạn đang đăng nhập bằng ${email}.`}><SignOutButton /></Part>
         </div>

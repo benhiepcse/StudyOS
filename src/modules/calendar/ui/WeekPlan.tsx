@@ -1,8 +1,10 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, CircleAlert, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, Plus, Scale } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
+import { usePlanner } from "@/modules/scheduling/ui/Planner";
+import { canBalance } from "@/modules/scheduling/view";
 import { messageOf } from "@/shared/http/problems";
 import { addDays, localParts, parseDate, showDate, WEEKDAY_NAMES, WEEKDAYS, weekdayOf } from "@/shared/time/local";
 import { useNow } from "@/shared/time/useNow";
@@ -35,9 +37,13 @@ export function WeekPlan() {
   const [over, setOver] = useState<number | null>(null);
   const year = first.slice(0, 4) === last.slice(0, 4) ? showDate(first).slice(0, 5) : showDate(first);
 
+  const plan = usePlanner();
   return (
     <>
-      <PageHeader title="Tuần" actions={<Button variant="primary" onClick={() => add({ date: current ? today : first })}><Plus aria-hidden />Xếp phiên</Button>} />
+      <PageHeader title="Tuần" actions={<>
+        {canBalance(last, today) && <Button onClick={() => plan({ trigger: "optimize_range", from: first, to: last })}><Scale aria-hidden />Cân bằng tuần</Button>}
+        <Button variant="primary" onClick={() => add({ date: current ? today : first })}><Plus aria-hidden />Xếp phiên</Button>
+      </>} />
       <ScrollPanel ref={panel} material="dense" below="actions" label="Phiên làm việc trong tuần" top={
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <IconButton label="Tuần trước" onClick={() => go(addDays(first, -7))}><ChevronLeft aria-hidden /></IconButton>
@@ -64,7 +70,7 @@ export function WeekPlan() {
                     setDragged(null);
                     setOver(null);
                   }}
-                  className={cn("min-w-0 rounded-2xl lg:p-1.5", date === today && "md:bg-(--flat-trough)", dragged && over === i && dragged.from !== i && "outline-2 outline-(--ring)")}>
+                  className={cn("min-w-0 rounded-2xl lg:p-1.5", date === today && "today", dragged && over === i && dragged.from !== i && "outline-2 outline-(--ring)")}>
                   <div className="flex items-center justify-between">
                     <h2 id={`day-${date}`} className={cn("min-w-0 text-[15px] leading-5 font-bold", date === today && "text-(--glass-accent-ink)")}>
                       <span className="md:sr-only">{WEEKDAY_NAMES[weekdayOf(date)]}</span><span aria-hidden className="max-md:hidden">{WEEKDAYS[weekdayOf(date)]}</span>

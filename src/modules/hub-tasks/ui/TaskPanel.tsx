@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { QueryState } from "@/modules/hubs/ui/QueryState";
 import { useClock } from "@/modules/hubs/ui/useClock";
 import { showMinutes } from "@/modules/calendar/plan";
+import { MyTime } from "@/modules/scheduling/ui/MyTime";
 import { api } from "@/shared/http/client";
 import { useEditForm } from "@/shared/http/useEditForm";
 import { useLeaveGuard } from "@/shared/http/useLeaveGuard";
@@ -164,6 +165,7 @@ function Details({ task, work, hidden }: { task: HubTaskDTO; work: HubWork; hidd
       {mine && task.status !== "done" && (task.assignees.length > 1 || mine.done) && (
         <Checkbox label="Tôi đã xong phần của mình" checked={mine.done} disabled={busy} onCheckedChange={(on) => void send("PUT", "/part", { done: on === true })} />
       )}
+      {mine && !mine.done && task.status !== "done" && <MyTime hubTaskId={task.id} />}
       <dl className="grid gap-3 text-sm">
         {fact("Người làm", task.assignees.length ? (
           <ul className="grid gap-2">

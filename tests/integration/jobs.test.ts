@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { JOBS } from "@/jobs";
+import { EVERY_MINUTE, JOBS } from "@/jobs";
 import { POST } from "@/app/api/internal/jobs/route";
 import { withActor } from "@/shared/db/client";
 import { withWorker } from "@/shared/db/worker";
-import { type JobHandler, kickJobs, runDueJobs } from "@/shared/jobs/runner";
+import { type JobHandler, kickJobs, runDueJobs, runMinute } from "@/shared/jobs/runner";
 import { admin, cleanup, createUser, localEnv } from "./helpers";
 
 // Ngoài một yêu cầu của Next thì dùng after() thật; trong test "sau câu trả lời" thì giữ việc lại để chạy tay.
@@ -58,6 +58,8 @@ beforeEach(() => {
   handler = vi.fn<JobHandler>(async () => {});
   for (const type of Object.keys(JOBS)) delete JOBS[type]; // không chạy job thật có trong database này
   JOBS[TYPE] = handler;
+  // Lời nhắc thật sẽ gửi cho mọi tài khoản trong database dùng chung này. Test không được chạy nó; reminders.test.ts thử riêng.
+  for (const name of Object.keys(EVERY_MINUTE)) delete EVERY_MINUTE[name];
   errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(async () => {
@@ -204,7 +206,31 @@ describe("quyền", () => {
     const callable = await admin`
       select proname from pg_proc
       where pronamespace = 'app'::regnamespace and has_function_privilege('app_worker', oid, 'execute') order by 1`;
-    expect(callable.map((f) => f.proname)).toEqual(["claim_jobs", "close_vote", "finish_job", "purge_hub", "purge_hub_task"]);
+    expect(callable.map((f) => f.proname)).toEqual(["claim_jobs", "close_vote", "finish_job", "purge_hub", "purge_hub_task", "purge_idempotency_keys", "send_day_ends", "send_reminders"]);
+  });
+
+  it("dọn khóa idempotency: chỉ dòng đã hết hạn, từng ít một, và không đọc được câu trả lời", async () => {
+    const undo = new Error("hoàn tác");
+    // Trong một transaction luôn hoàn tác, để không xóa khóa hết hạn của tài khoản khác trong database dùng chung.
+    await expect(admin.begin(async (tx) => {
+      await tx`
+        insert into app.idempotency_keys (user_id, op_id, request_hash, status_code, response_ref, expires_at)
+        select ${user}, gen_random_uuid(), 'x', 200, '{}', case when n <= 3 then '2000-01-01'::timestamptz + n * interval '1 day' else now() + interval '1 day' end
+        from generate_series(1, 5) n`;
+      const left = async () => (await tx`select extract(day from expires_at)::int as day from app.idempotency_keys where user_id = ${user} and expires_at < now() order by 1`).map(({ day }) => day);
+      await tx`set local role app_worker`;
+      const [{ purged }] = await tx`select app.purge_idempotency_keys(2) as purged`;
+      await tx`reset role`;
+      expect([purged, await left()]).toEqual([2, [4]]);
+      await tx`set local role app_worker`;
+      await tx`select app.purge_idempotency_keys(1000)`;
+      await tx`reset role`;
+      expect(await left()).toEqual([]);
+      expect(await tx`select 1 from app.idempotency_keys where user_id = ${user}`).toHaveLength(2);
+      throw undo;
+    })).rejects.toBe(undo);
+    const [{ can }] = await admin`select has_column_privilege('app_jobs', 'app.idempotency_keys', 'response_ref', 'select') as can`;
+    expect(can).toBe(false);
   });
 
   it("ba vai trò mới không vượt RLS, không có quyền quản trị, không thuộc vai trò nào", async () => {
@@ -221,7 +247,7 @@ describe("quyền", () => {
     ]);
   });
 
-  it("ba hàm của job chạy bằng app_jobs, vai trò chỉ thấy bảng jobs", async () => {
+  it("ba hàm của job chạy bằng app_jobs, vai trò chỉ thấy bảng jobs, và mã của khóa idempotency để dọn", async () => {
     const owners = await admin`
       select distinct proowner::regrole::text as owner, prosecdef from pg_proc
       where pronamespace = 'app'::regnamespace and proname in ('add_job', 'claim_jobs', 'finish_job')`;
@@ -229,7 +255,11 @@ describe("quyền", () => {
     const tables = await admin`
       select relname from pg_class where relnamespace = 'app'::regnamespace and relkind in ('r', 'p', 'v')
         and has_any_column_privilege('app_jobs', oid, 'select, insert, update')`;
-    expect(tables.map((t) => t.relname)).toEqual(["jobs"]);
+    expect(tables.map((t) => t.relname).sort()).toEqual(["idempotency_keys", "jobs"]);
+    const columns = await admin`
+      select attname as name, has_column_privilege('app_jobs', attrelid, attnum, 'insert, update') as writes from pg_attribute
+      where attrelid = 'app.idempotency_keys'::regclass and attnum > 0 and has_column_privilege('app_jobs', attrelid, attnum, 'select, insert, update') order by 1`;
+    expect([...columns]).toEqual(["expires_at", "op_id", "user_id"].map((name) => ({ name, writes: false })));
   });
 });
 
@@ -302,6 +332,24 @@ describe("kickJobs", () => {
     await expect(later.tasks[0]()).resolves.toBeUndefined();
     await closeDb();
     expect(errorLog.mock.calls).toEqual([["[jobs] 28P01"]]);
+  });
+});
+
+describe("việc mỗi phút", () => {
+  it("chạy một lần theo nhịp, trước hàng đợi nên job treo không chặn được; hỏng thì chỉ ghi mã lỗi và không chặn việc khác; lệnh ghi không làm nó chạy", async () => {
+    const seen: string[] = [];
+    handler.mockImplementation(async () => void seen.push("job"));
+    EVERY_MINUTE.test_broken = async () => { throw Object.assign(new Error("nội dung riêng"), { code: "55P03" }); };
+    EVERY_MINUTE.test_minute = async () => void seen.push("phút");
+    await addBatch(1);
+    expect(await runMinute()).toBe(1);
+    expect(seen).toEqual(["phút", "job"]);
+    expect(errorLog.mock.calls).toEqual([["[jobs] test_broken 55P03"]]);
+    later.tasks = [];
+    await addBatch(1);
+    kickJobs();
+    await later.tasks[0]();
+    expect(seen).toEqual(["phút", "job", "job"]);
   });
 });
 

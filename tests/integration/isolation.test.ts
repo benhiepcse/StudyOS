@@ -8,6 +8,7 @@ import { createEvent } from "@/modules/calendar/event-service";
 import { createSeries, editSeries } from "@/modules/calendar/series-service";
 import { createBlock } from "@/modules/calendar/service";
 import { createExam } from "@/modules/exams/service";
+import { addManualFocus, startFocus } from "@/modules/focus/service";
 import { createGoal } from "@/modules/goals/service";
 import { DEFAULT_BANDS } from "@/modules/grades/domain";
 import { saveBands, saveGrades } from "@/modules/grades/service";
@@ -21,6 +22,8 @@ import { completeSprint, createHubTask, createSprint, deleteHubTask, setTaskLabe
 import { setAvatar, toAvatar } from "@/modules/hubs/avatar";
 import { createHub, createInvite, joinHub, withCode } from "@/modules/hubs/service";
 import { openVote } from "@/modules/hubs/vote-service";
+import { addException, setEffort, updateAvailability } from "@/modules/scheduling/availability";
+import { applyPlan, createPlan } from "@/modules/scheduling/service";
 import { addChecklistItem, createTask } from "@/modules/tasks/service";
 import { addDays, localParts } from "@/shared/time/local";
 import { type Tx, withActor } from "@/shared/db/client";
@@ -40,7 +43,7 @@ vi.mock("@/shared/auth/session", () => ({ getUserId: async () => actor.getStore(
 const SECRET = `bí-mật-${randomUUID()}`;
 const DAY = "2030-01-07"; // thứ Hai
 const at = (time: string) => ({ date: DAY, time });
-const ids = {} as Record<"semester" | "empty" | "subject" | "topic" | "task" | "item" | "block" | "event" | "exam" | "goal" | "series" | "hub" | "soloHub" | "invite" | "vote" | "notice" | "member" | "hubTask" | "freeTask" | "trashedTask" | "sprint" | "oldSprint" | "newSprint" | "label" | "comment" | "link" | "hubItem" | "milestone" | "meeting" | "hubBlock", string>;
+const ids = {} as Record<"exception" | "plan" | "otherPlan" | "semester" | "empty" | "subject" | "topic" | "task" | "item" | "block" | "event" | "exam" | "goal" | "series" | "hub" | "soloHub" | "invite" | "vote" | "notice" | "member" | "hubTask" | "freeTask" | "trashedTask" | "sprint" | "oldSprint" | "newSprint" | "label" | "comment" | "link" | "hubItem" | "milestone" | "meeting" | "hubBlock" | "focus" | "focusRunning", string>;
 let photo: Buffer;
 let a: string;
 let b: string;
@@ -72,6 +75,8 @@ beforeAll(async () => {
       exam: (await createExam(tx, { title: SECRET, subjectId: subject.id, start: at("16:00"), durationMin: 60 })).id,
       goal: (await createGoal(tx, { title: SECRET, period: "week", dueOn: DAY, subjectIds: [subject.id], taskIds: [task.id] })).id,
     });
+    ids.focus = (await addManualFocus(tx, { date: "2024-01-08", time: "09:00", minutes: 30, taskId: task.id })).id;
+    ids.focusRunning = (await startFocus(tx, { mode: "stopwatch", taskId: task.id })).id;
     await saveGrades(tx, subject.id, subject.version, { mode: "parts", parts: [{ name: SECRET, weight: 100, score: 9 }] });
     await saveBands(tx, 1, { bands: DEFAULT_BANDS });
   });
@@ -109,6 +114,19 @@ beforeAll(async () => {
   });
   Object.assign(ids, work);
   const [notice] = await admin`select id from app.notifications where user_id = ${a}`;
+  // Một lần xếp lịch đã áp dụng, và hai đề xuất đang chờ. Không lệnh nào sau đây được đổi lịch của A, nếu không đề xuất thành cũ.
+  await withActor(a, async (tx) => {
+    const { date: today } = localParts(Date.now(), "Asia/Ho_Chi_Minh");
+    const week = { trigger: "optimize_range", from: today, to: addDays(today, 6) } as const;
+    await updateAvailability(tx, 1, { rules: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, localStart: "06:00", localEnd: "20:00", kind: "available" })) });
+    ids.exception = (await addException(tx, { kind: "busy", date: DAY })).exceptions[0].id;
+    await setEffort(tx, work.hubTask, 30);
+    await createTask(tx, { title: SECRET, estimatedMin: 60 });
+    await applyPlan(tx, (await createPlan(tx, week)).id, {});
+    await createTask(tx, { title: SECRET, estimatedMin: 60 });
+    ids.plan = (await createPlan(tx, week)).id;
+    ids.otherPlan = (await createPlan(tx, week)).id;
+  });
   Object.assign(ids, { hub, soloHub, invite: invite.id, vote: vote.id, notice: notice.id, member: others[0] });
   // Hẹn thật xa để không tiến trình nào chạy nó.
   await admin`select app.add_job('test_isolation', ${a}, ${admin.json({ user: a })}, '2100-01-01')`;
@@ -224,15 +242,25 @@ const BY_CODE = ["POST /hubs/join", "POST /hubs/join/preview"];
 /** Đọc danh sách, hoặc sửa hồ sơ của chính người gọi: câu trả lời cho B không được có gì của A. */
 const RANGE = `?from=${DAY}&to=${DAY}`;
 const LISTS: Record<string, string> = {
-  "GET /calendar": RANGE, "GET /calendar/unscheduled": "", "GET /dashboard": "", "GET /event-series": "", "GET /events": RANGE, "GET /exams": "", "GET /goals": "", "GET /grades": "", "GET /grades/bands": "", "GET /hubs": "", "GET /me": "",
+  "GET /calendar": RANGE, "GET /calendar/unscheduled": "", "GET /dashboard": "", "GET /event-series": "", "GET /events": RANGE, "GET /exams": "", "GET /focus/current": "", "GET /focus/sessions": "?from=2024-01-08&to=2024-01-08", "GET /goals": "", "GET /grades": "", "GET /grades/bands": "", "GET /hubs": "", "GET /me": "",
   "GET /notifications": "",
-  "GET /semesters": "", "GET /subjects": "?includeArchived=true", "GET /sync/state": "", "GET /tasks": "", "GET /time-blocks": RANGE,
+  "GET /availability": "", "GET /schedule-plans": "", "GET /schedule-warnings": "",
+  "GET /semesters": "", "GET /subjects": "?includeArchived=true", "GET /subjects/overview": "", "GET /sync/state": "", "GET /tasks": "", "GET /time-blocks": RANGE,
 };
 
 /** Lệnh nhắm vào một dòng của A, hoặc gắn dữ liệu mới vào nó. Thứ tự này cũng là thứ tự A chạy ở test cuối. */
 type Case = { params?: () => Record<string, string>; table?: string; body?: () => unknown; query?: () => string };
 const one = (id: keyof typeof ids, table: string, body?: () => unknown): Case => ({ params: () => ({ id: ids[id] }), table, body });
 const TARGETS: Record<string, Case> = {
+  // Đứng đầu, vì các lệnh sau đổi lịch của A và làm đề xuất thành cũ.
+  "GET /schedule-plans/[id]": one("plan", "schedule_plans"),
+  "POST /schedule-plans/[id]/reject": { params: () => ({ id: ids.otherPlan }) },
+  "POST /schedule-plans/[id]/apply": { params: () => ({ id: ids.plan }), body: () => ({}) },
+  "POST /schedule-plans/[id]/undo": { params: () => ({ id: ids.plan }) },
+  "POST /schedule-plans": { body: () => ({ trigger: "prioritize_task", taskId: ids.task, target: "asap" }) },
+  "GET /hub-tasks/[id]/effort": { params: () => ({ id: ids.hubTask }) },
+  "PUT /hub-tasks/[id]/effort": { params: () => ({ id: ids.hubTask }), body: () => ({ remainingMin: 10 }) },
+  "DELETE /availability/exceptions/[id]": { params: () => ({ id: ids.exception }) },
   "GET /semesters/[id]": one("semester", "semesters"),
   "GET /subjects/[id]": one("subject", "subjects"),
   "GET /topics/[id]": one("topic", "topics"),
@@ -270,6 +298,11 @@ const TARGETS: Record<string, Case> = {
       sessions: [{ weekday: 2, localStart: "08:00", localEnd: "09:00", startDate: DAY, endDate: "2030-02-04", intervalWeeks: 1 }],
     }),
   },
+  "POST /focus/manual": { body: () => ({ date: "2024-01-09", time: "09:00", minutes: 30, taskId: ids.task }) },
+  "PATCH /focus/sessions/[id]": one("focus", "focus_sessions", () => ({ minutes: 20 })),
+  "DELETE /focus/sessions/[id]": one("focus", "focus_sessions"),
+  "POST /focus/sessions/[id]/action": one("focusRunning", "focus_sessions", () => ({ action: "cancel" })),
+  "POST /focus/sessions": { body: () => ({ mode: "stopwatch", taskId: ids.task }) },
   "POST /tasks/[id]/checklist": { params: () => ({ id: ids.task }), body: () => ({ title: "x" }) },
   "PATCH /tasks/[id]/checklist/[itemId]": { params: () => ({ id: ids.task, itemId: ids.item }), body: () => ({ checked: true }) },
   "DELETE /tasks/[id]/checklist/[itemId]": { params: () => ({ id: ids.task, itemId: ids.item }) },
@@ -351,7 +384,7 @@ describe("API", () => {
   it("mọi route đều được khai báo ở đây", () => {
     // Tạo học kỳ, tạo Hub không trỏ tới dòng nào có sẵn; PATCH /me và đánh dấu đã đọc được thử riêng bên dưới.
     const declared = [...OWN_SESSION, ...BY_CODE, ...Object.keys(LISTS), ...Object.keys(TARGETS),
-      "POST /semesters", "POST /hubs", "PATCH /me", "PUT /grades/bands", "POST /notifications/read"];
+      "POST /semesters", "POST /hubs", "PATCH /me", "PATCH /availability", "POST /availability/exceptions", "PUT /grades/bands", "POST /notifications/read"];
     expect([...HANDLERS.keys()].sort()).toEqual(declared.sort());
   });
 
@@ -359,7 +392,8 @@ describe("API", () => {
     const [method, path] = name.split(" ");
     const [forA, forB] = [await call(a, method, path, undefined, { query }), await call(b, method, path, undefined, { query })];
     expect([forA.status, forB.status]).toEqual([200, 200]);
-    if (!["GET /me", "GET /sync/state", "GET /grades/bands"].includes(name)) expect(forA.text).toContain(SECRET);
+    // /subjects/overview chỉ trả mã môn và các con số, không có tên.
+    if (!["GET /me", "GET /sync/state", "GET /grades/bands", "GET /availability", "GET /schedule-plans", "GET /schedule-warnings"].includes(name)) expect(forA.text).toContain(name === "GET /subjects/overview" ? ids.subject : SECRET);
     for (const secret of [SECRET, a, ...Object.values(ids)]) expect(forB.text).not.toContain(secret);
   });
 
@@ -377,6 +411,8 @@ describe("API", () => {
     const refused = Object.entries(answers).filter(([name, status]) => name !== "GET /topics" && status !== 404 && status !== 422);
     expect(refused).toEqual([]);
     expect((await call(b, "PATCH", "/me", { displayName: "B" }, { version: 1 })).status).toBe(200);
+    expect((await call(b, "PATCH", "/availability", { rules: [] }, { version: 2 })).status).toBe(200);
+    expect((await call(b, "POST", "/availability/exceptions", { kind: "busy", date: DAY })).status).toBe(200);
     expect((await call(b, "PUT", "/grades/bands", { bands: [{ label: "B", min: 1 }] }, { version: 1 })).status).toBe(200);
     // Mã thông báo của A được bỏ qua, giống hệt một mã không tồn tại.
     for (const id of [ids.notice, randomUUID()]) {

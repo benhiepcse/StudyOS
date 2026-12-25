@@ -1,8 +1,10 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
+import { CalendarCheck2, CircleAlert } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSubjects } from "@/modules/academic/queries";
+import { usePlanner } from "@/modules/scheduling/ui/Planner";
+import { Warnings } from "@/modules/scheduling/ui/Warnings";
 import { TaskForm } from "@/modules/tasks/ui/TaskForm";
 import { messageOf } from "@/shared/http/problems";
 import { useNow } from "@/shared/time/useNow";
@@ -28,7 +30,7 @@ export function DashboardScreen() {
   const { timezone, weekStart } = usePerson(), now = useNow();
   const { data, error, refetch } = useDashboard(timezone, weekStart);
   const subjects = useSubjects(), started = useStarted();
-  const box = useRef<HTMLDivElement>(null);
+  const plan = usePlanner(), box = useRef<HTMLDivElement>(null);
   const [adding, setAdding] = useState(false);
   useRowFocus(box);
 
@@ -37,7 +39,7 @@ export function DashboardScreen() {
   const waiting = !data || subjects.isPending || started.isPending;
   return (
     <>
-      <PageHeader title="Tổng quan" />
+      <PageHeader title="Tổng quan" actions={<Button onClick={() => plan({ trigger: "optimize_today" })}><CalendarCheck2 aria-hidden />Xếp lịch hôm nay</Button>} />
       <div ref={box} tabIndex={-1} className="grid gap-3 outline-none md:gap-4 lg:gap-6">
         {!data && error ? (
           <Card><EmptyState icon={<CircleAlert />} title="Chưa tải được tổng quan" description={messageOf(error)} action={<Button onClick={() => void refetch()}>Thử lại</Button>} /></Card>
@@ -45,6 +47,7 @@ export function DashboardScreen() {
           <>
             {error && <p role="alert" className="text-sm font-medium text-(--glass-danger-ink)">Số liệu có thể đã cũ. {messageOf(error)}</p>}
             {subjects.data && started.data && <FirstSteps subjects={subjects.data} {...started.data} onAddTask={() => setAdding(true)} />}
+            <Warnings />
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:gap-6 xl:grid-cols-[2.2fr_1fr_1fr_1fr] max-md:[&>:last-child]:col-span-2 max-md:[&>:last-child]:flex-row">
               <Welcome data={data} now={now} className="col-span-full xl:col-span-1" />
               <KpiRow data={data} />

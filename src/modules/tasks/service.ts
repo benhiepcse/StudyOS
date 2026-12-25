@@ -239,6 +239,32 @@ export async function deleteTask(tx: Tx, id: string, version: number): Promise<v
   if ((await deleteTaskBlocks(locked, id)) && !plan) throw new ApiError("VERSION_CONFLICT", 409);
 }
 
+/**
+ * Một phiên học vừa xong: trừ `minutes` vào thời gian còn lại, không xuống dưới 0. Trả đúng số đã trừ; task đã xóa hay chưa có
+ * ước lượng thì là 0. Số có đổi thì tăng plan_rev, nên người gọi dùng `beginWrite` với `plan: false`.
+ */
+export async function takeMinutes(tx: WriteTx, id: string, minutes: number): Promise<number> {
+  const [task] = await tx`select remaining_min as left from app.tasks where id = ${id} and deleted_at is null`;
+  const taken = Math.min(task?.left ?? 0, minutes);
+  if (taken) await addRemaining(tx, id, -taken);
+  return taken;
+}
+
+/**
+ * Trả lại số mà `takeMinutes` đã trừ, cho cả task đã xóa. Không bao giờ đưa thời gian còn lại lên trên ước lượng, vì ước lượng có
+ * thể đã đổi hay nhập lại từ lúc trừ; cũng không bao giờ làm nó giảm.
+ */
+export async function giveBackMinutes(tx: WriteTx, id: string | null, minutes: number): Promise<void> {
+  if (id && minutes) await addRemaining(tx, id, minutes);
+}
+
+async function addRemaining(tx: WriteTx, id: string, minutes: number): Promise<void> {
+  const next = minutes < 0 ? tx`remaining_min + ${minutes}` : tx`greatest(remaining_min, least(estimated_min, remaining_min + ${minutes}))`;
+  const { count } = await tx`
+    update app.tasks set remaining_min = ${next}, version = version + 1, updated_at = now() where id = ${id} and remaining_min <> ${next}`;
+  if (count) await beginWrite(tx, { plan: true });
+}
+
 /** Môn bị xóa: task của môn vẫn còn, chỉ thôi thuộc môn đó. Gọi trong transaction xóa môn. */
 export async function detachSubject(tx: WriteTx, subjectId: string): Promise<void> {
   await tx`
