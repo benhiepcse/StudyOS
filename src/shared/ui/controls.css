@@ -6,13 +6,34 @@
   content: ""; position: absolute; inset: 0; border: 1px solid var(--control-edge); border-radius: inherit; pointer-events: none;
 }
 .control-edge[data-invalid]::after { border: 2px solid var(--glass-danger-ink); }
-.control-edge:has(> :is(input, textarea):focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+.control-edge { transition: box-shadow var(--time-quick); }
+.control-edge:has(> :is(input, textarea):focus-visible) { outline: 2px solid var(--primary); outline-offset: 0; box-shadow: var(--recess), 0 0 0 6px var(--focus-glow); }
 
 /* A small control takes presses from the full height of its row: --row, or 44 px on a touch screen. */
 .press-area::before { content: ""; position: absolute; inset: 50% 0 auto; height: var(--row); translate: 0 -50%; }
 @media (pointer: coarse) { .press-area::before { height: 44px; } }
 
-.flat-button[class~="bg-(--flat-chip)"] { box-shadow: inset 0 0 0 1px var(--flat-edge); }
+.flat-button[class~="bg-(--flat-chip)"] { box-shadow: inset 0 0 0 1px var(--flat-edge), var(--raise); }
+
+/* The materials that lie flat on glass, see tokens.css. Each keeps the background colour it is given. */
+.gel { background-image: var(--gel-light); box-shadow: var(--gel-shadow); }
+.gel--accent { background-color: var(--gel); color: var(--on-gel); }
+.tile { background-image: var(--tile-light); box-shadow: var(--tile-shadow); }
+.bar { background-image: var(--bar-light); }
+.recess { box-shadow: var(--recess); }
+.hero { --glass-sheen: var(--hero-sheen); --elevation: var(--elevation-4); }
+.ring-chart { overflow: visible; }
+.ring-chart > :last-child:not(:first-child) { filter: var(--arc-glow); }
+/* A card in the colour of its subject: light of that colour from the key's corner, and it rises to the pointer. */
+.tinted-card { background-image: radial-gradient(120% 90% at 0% 0%, rgb(from var(--tone) r g b / .20), transparent 68%); }
+.tinted-card.flat-button { transition: scale var(--time-press) var(--spring-press), translate var(--time-settle) var(--ease-slide), box-shadow var(--time-settle); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tinted-card.flat-button:hover { filter: none; translate: 0 -2px; box-shadow: inset 0 0 0 1px var(--flat-edge), var(--raise), var(--elevation-2); }
+}
+/* The column of today. */
+.today { background: linear-gradient(180deg, rgb(from var(--gel) r g b / .10), rgb(from var(--gel) r g b / .03)); box-shadow: inset 0 0 0 1px rgb(from var(--gel) r g b / .30); }
+.calendar-block { background-image: linear-gradient(160deg, var(--glass-sheen), transparent 46%); box-shadow: var(--raise); }
+@media (hover: hover) { .gel.flat-button:hover:not(:disabled, [aria-disabled="true"]) { filter: brightness(1.09) saturate(1.05); } }
 
 /* Solid and flat buttons react to the pointer like glass ones do. */
 @media (hover: hover) {

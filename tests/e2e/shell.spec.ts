@@ -23,90 +23,90 @@ const menu = (page: Page) => page.locator(".top-bar__nav");
 const more = (page: Page) => menu(page).getByRole("button", { name: "Thêm màn hình khác" });
 const still = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => !(a.timeline instanceof ScrollTimeline)).map((a) => a.finished.catch(() => {}))));
 
-const STUDY = ["Lịch thi", "Điểm", "Mục tiêu"];
-const SHOWN: [number, string[], string[]][] = [
-  [1440, ["Tổng quan", "Hôm nay", "Lịch", "Task", "Môn học", "Hub", "Tuần"], ["Inbox", ...STUDY]],
-  [1180, ["Tổng quan", "Hôm nay", "Lịch", "Task", "Môn học", "Hub", "Tuần"], ["Inbox", ...STUDY]],
-  [1179, ["Tổng quan", "Hôm nay", "Lịch", "Task", "Môn học", "Hub"], ["Tuần", "Inbox", ...STUDY]],
-  [1024, ["Tổng quan", "Hôm nay", "Lịch", "Task", "Môn học", "Hub"], ["Tuần", "Inbox", ...STUDY]],
-  [900, ["Tổng quan", "Hôm nay", "Lịch", "Task", "Môn học", "Hub"], ["Tuần", "Inbox", ...STUDY]],
-  [899, ["Tổng quan", "Hôm nay", "Lịch", "Task"], ["Môn học", "Hub", "Tuần", "Inbox", ...STUDY]],
-  [768, ["Tổng quan", "Hôm nay", "Lịch", "Task"], ["Môn học", "Hub", "Tuần", "Inbox", ...STUDY]],
-];
-test("the bar shows what fits and Thêm has the rest, at every width without one part over another", async ({ page }) => {
-  await open(page, "/today");
-  for (const [width, inBar, inMenu] of SHOWN) {
+const sub = (page: Page) => page.locator(".sub-nav");
+const PARTS = ["Tổng quan", "Kế hoạch", "Học tập", "Hub"], PLANNER = ["Hôm nay", "Lịch", "Tuần", "Task", "Inbox"];
+
+test("the bar has the four parts at every width, and no part of it lies over another", async ({ page }) => {
+  await open(page, "/tasks");
+  for (const width of [1440, 1180, 1179, 1024, 900, 768]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(menu(page).getByRole("link"), `${width}`).toHaveText(inBar);
-    const [last, tools, bar] = await Promise.all([more(page), page.locator(".top-bar__tools"), page.locator(".top-bar__body")].map(async (part) => (await part.boundingBox())!));
+    await expect(menu(page).getByRole("link"), `${width}`).toHaveText(PARTS);
+    await expect(sub(page).getByRole("link"), `${width}`).toHaveText(PLANNER);
+    const [logo, first, last, tools, bar, row, title, actions] = await Promise.all([page.locator(".top-bar__logo"), menu(page).getByRole("link").first(), more(page), page.locator(".top-bar__tools > :visible").first(),
+      page.locator(".top-bar__body"), sub(page).locator("ul"), page.locator("h1"), page.locator("h1 + *, main button").first()].map(async (part) => (await part.boundingBox())!));
+    expect(logo!.x + 34, `${width}`).toBeLessThan(first!.x);
     expect(last!.x + last!.width, `${width}`).toBeLessThanOrEqual(tools!.x);
-    expect(tools!.x + tools!.width, `${width}`).toBeLessThanOrEqual(bar!.x + bar!.width);
     expect(bar!.height).toBe(60);
+    expect(row!.y - bar!.y - bar!.height, `${width}`).toBeGreaterThanOrEqual(8);
+    // Beside the title and the buttons, or above them, but never over them.
+    if (width >= 1180) {
+      expect(row!.x + row!.width, `${width}`).toBeLessThanOrEqual(actions!.x);
+      const name = await page.locator("h1").evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right; });
+      expect(name, `${width}`).toBeLessThan(row!.x);
+    } else expect(row!.y + row!.height, `${width}`).toBeLessThanOrEqual(title!.y);
     await more(page).click();
-    await expect(page.getByRole("menuitem"), `${width}`).toHaveText(inMenu);
-    const panel = (await page.getByRole("menu").boundingBox())!;
-    expect(panel.y - bar!.y - bar!.height, `${width}`).toBeGreaterThanOrEqual(7.9); // two bodies of glass stay apart
+    await expect(page.getByRole("menuitem"), `${width}`).toHaveText(["Học", "Thống kê"]);
+    expect((await page.getByRole("menu").boundingBox())!.y - bar!.y - bar!.height, `${width}`).toBeGreaterThanOrEqual(7.9); // two bodies of glass stay apart
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
   }
 });
 
-test("the pill is on the open screen before any script runs, on Thêm when the screen is in there", async ({ browser, context, baseURL }) => {
+test("the pills are on the open part and screen before any script runs", async ({ browser, context, baseURL }) => {
   const plain = await browser.newContext({ javaScriptEnabled: false, baseURL });
   await plain.addCookies(await context.cookies());
   const page = await plain.newPage();
-  for (const [path, width, name] of [["/today", 1440, "Hôm nay"], ["/week", 1440, "Tuần"], ["/week", 1100, "Thêm"], ["/hubs", 1100, "Hub"], ["/hubs", 800, "Thêm"], ["/inbox", 1440, "Thêm"], ["/settings", 1440, null]] as const) {
-    await page.setViewportSize({ width, height: 900 });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [path, part, screen] of [["/dashboard", "Tổng quan", null], ["/week", "Kế hoạch", "Tuần"], ["/goals", "Học tập", "Mục tiêu"], ["/hubs", "Hub", null], ["/insights", "", null], ["/settings", null, null]] as const) {
     await page.goto(path);
-    const pills = page.locator(".top-bar .nav-pill:visible"), where = `${path} ${width}`;
-    await expect(pills, where).toHaveCount(name ? 1 : 0);
-    if (!name) continue;
-    const item = page.locator(".top-bar__item").filter({ has: page.locator(".nav-pill:visible") });
-    await expect(item, where).toHaveText(name);
-    await expect(item, where).toHaveCSS("color", "rgb(255, 255, 255)");
-    expect(await pills.boundingBox(), where).toEqual(await item.boundingBox());
+    for (const [place, name] of [[".top-bar__item", part], [".sub-nav__item", screen]] as const) {
+      const item = page.locator(place).filter({ has: page.locator(".nav-pill:visible") }), where = `${path} ${place}`;
+      await expect(item, where).toHaveCount(name === null ? 0 : 1);
+      if (name === null) continue;
+      await expect(item, where).toHaveText(name);
+      expect(await item.locator(".nav-pill").boundingBox(), where).toEqual(await item.boundingBox());
+    }
   }
   await plain.close();
 });
 
-test("the menu works with the keyboard, its rows are links, and the pill slides to the open screen", async ({ page }) => {
+test("the menu works with the keyboard, and the pill sets off before the page is there", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/today");
-  const link = (name: string) => menu(page).getByRole("link", { name });
-  await expect(link("Hôm nay")).toHaveAttribute("aria-current", "page");
-  await link("Hôm nay").focus();
+  const part = (name: string) => menu(page).getByRole("link", { name }), screen = (name: string) => sub(page).getByRole("link", { name });
+  await expect(part("Kế hoạch")).toHaveAttribute("aria-current", "true");
+  await expect(screen("Hôm nay")).toHaveAttribute("aria-current", "page");
+  await screen("Hôm nay").focus();
   await page.keyboard.press("Tab");
-  await expect(link("Lịch")).toBeFocused();
-  await expect(link("Lịch")).toHaveCSS("outline-style", "solid");
+  await expect(screen("Lịch")).toBeFocused();
+  await expect(screen("Lịch")).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/calendar");
 
-  // Slowed down, so that the way of the pill can be seen.
+  // Slowed down, so that the way of the pill can be seen. A second press on the way back starts from where it is.
   await page.evaluate(() => document.documentElement.style.setProperty("--time-travel", "2s"));
-  const start = (await link("Hôm nay").boundingBox())!, end = (await link("Tuần").boundingBox())!;
-  await link("Tuần").click();
-  await expect(link("Tuần")).toHaveAttribute("aria-current", "page");
-  const on = await page.locator(".top-bar .nav-pill:visible").evaluate((el) => el.getBoundingClientRect().x);
-  expect(on).toBeGreaterThanOrEqual(start.x - 1);
-  expect(on).toBeLessThan(end.x);
-  await expect.poll(() => page.locator(".top-bar .nav-pill:visible").evaluate((el) => Math.round(el.getBoundingClientRect().x))).toBe(Math.round(end.x));
+  const pill = page.locator(".top-bar .nav-pill"), x = () => pill.evaluate((el) => el.getBoundingClientRect().x);
+  const start = (await part("Kế hoạch").boundingBox())!, end = (await part("Hub").boundingBox())!;
+  const at = await page.evaluate(() => { document.querySelector<HTMLElement>(".top-bar__item[href='/hubs']")!.click(); return new Promise<string>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(`${document.querySelector(".top-bar .nav-pill")!.parentElement!.textContent}`)))); });
+  expect(at).toBe("Hub");
+  await expect.poll(x).toBeGreaterThan(start.x + 40);
+  const before = await x();
+  await part("Kế hoạch").click();
+  expect(await x()).toBeGreaterThan(start.x + 5);
+  expect(before).toBeLessThan(end.x);
+  await expect.poll(x).toBeCloseTo(start.x, 0);
 
-  await page.setViewportSize({ width: 800, height: 900 });
-  await expect(more(page)).toHaveAttribute("aria-current", "true");
   await more(page).focus();
   await page.keyboard.press("Enter");
-  const row = (name: string) => page.getByRole("menuitem", { name });
-  await expect(row("Môn học")).toBeFocused();
-  await expect(row("Tuần")).toHaveAttribute("aria-current", "page");
-  await page.keyboard.press("ArrowDown");
-  await expect(row("Hub")).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Học" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(more(page)).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(row("Môn học")).toBeFocused(); // the menu takes the focus a moment after it opens
+  await expect(page.getByRole("menuitem", { name: "Học" })).toBeFocused();
   await page.keyboard.press("End");
-  await expect(row("Mục tiêu")).toBeFocused();
-  await expect(row("Mục tiêu")).toHaveAttribute("href", "/goals");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/goals");
+  await expect(page).toHaveURL("/insights");
+  await expect(more(page)).toHaveAttribute("aria-current", "true");
   await expect(page.getByRole("menu")).toHaveCount(0);
 });
 
@@ -120,7 +120,7 @@ test("one quiet backdrop fills the screen, stays put while scrolling and is the 
   await backdrop.evaluate((el) => { (el as HTMLElement).dataset.first = ""; });
   await page.evaluate(() => { scrollTo({ top: 500, behavior: "instant" }); });
   expect(await backdrop.evaluate((el) => { const { x, y, width, height } = el.getBoundingClientRect(); return [x, y, width === document.documentElement.clientWidth, height === innerHeight]; })).toEqual([0, 0, true, true]);
-  await menu(page).getByRole("link", { name: "Task" }).click();
+  await sub(page).getByRole("link", { name: "Task" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Task");
   await expect(backdrop).toHaveAttribute("data-first", "");
   await expect(backdrop).toHaveCount(1);
@@ -204,7 +204,7 @@ test("below 768 px the menu is the tab bar: 62 px high, five tabs, the rest unde
 
   await bar.getByRole("button", { name: "Thêm màn hình khác" }).click();
   const sheet = page.getByRole("dialog", { name: "Màn hình khác" });
-  await expect(sheet.getByRole("link")).toHaveText(["Tổng quan", "Môn học", "Tuần", "Inbox", ...STUDY]);
+  await expect(sheet.getByRole("link")).toHaveText(["Tổng quan", "Tuần", "Inbox", "Môn học", "Lịch thi", "Điểm", "Mục tiêu", "Học", "Thống kê"]);
   await sheet.getByRole("link", { name: "Inbox" }).click();
   await expect(page).toHaveURL("/inbox");
   await expect(bar.locator("[aria-current]")).toHaveText("Thêm");
@@ -287,18 +287,18 @@ test("a page comes in from the side of its screen, and Back and reduced motion g
     }) as typeof real;
   });
   const moves = () => page.evaluate(() => (window as unknown as { moves: string[] }).moves.splice(0));
-  const link = (name: string) => page.locator(".top-bar__nav").getByRole("link", { name, exact: true });
+  const link = (name: string) => page.locator(".top-bar__nav, .sub-nav").getByRole("link", { name, exact: true });
   const title = page.getByRole("heading", { level: 1 });
-  await link("Task").click();
-  await expect(title).toHaveText("Task");
-  await expect.poll(moves).toEqual([expect.stringMatching(/^36px/)]);
+  await link("Học tập").click();
+  await expect(title).toHaveText("Môn học");
+  await expect.poll(moves).toEqual([expect.stringMatching(/^28px/)]);
   await link("Tổng quan").click();
   await expect(title).toHaveText("Tổng quan");
-  await expect.poll(moves).toEqual([expect.stringMatching(/^-36px/)]);
+  await expect.poll(moves).toEqual([expect.stringMatching(/^-28px/)]);
   await page.goBack();
-  await expect(title).toHaveText("Task");
+  await expect(title).toHaveText("Môn học");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await link("Hôm nay").click();
+  await link("Kế hoạch").click();
   await expect(title).toHaveText("Hôm nay");
   expect(await moves()).toEqual([]);
 });

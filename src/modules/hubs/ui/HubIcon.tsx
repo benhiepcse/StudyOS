@@ -27,7 +27,7 @@ export function HubIcon({ hub, preview, onBroken, className }: HubIconProps) {
   const picture = preview ?? (hub.id && hub.avatarTag ? `/api/v1/hubs/${hub.id}/avatar?v=${hub.avatarTag}` : undefined);
   const Icon = hub.icon && ICONS[hub.icon];
   return (
-    <span aria-hidden className={cn("grid size-11 shrink-0 place-items-center overflow-hidden rounded-[14px] text-(--on-module)", className)} style={{ background: `var(--mod-${hub.color})` }}>
+    <span aria-hidden className={cn("tile grid size-11 shrink-0 place-items-center overflow-hidden rounded-[14px] text-(--on-module)", className)} style={{ backgroundColor: `var(--mod-${hub.color})` }}>
       {picture && picture !== broken ? <img src={picture} alt="" draggable={false} className="size-full object-cover" onError={() => { setBroken(picture); onBroken?.(); }} />
         : Icon ? <Icon className="size-[54%]" />
         : <svg viewBox="0 0 28 28" className="size-[64%]"><text x="14" y="14" textAnchor="middle" dominantBaseline="central" fontSize="22" fontWeight="700" fill="currentColor">{[...hub.name.trim()][0]?.toUpperCase()}</text></svg>}

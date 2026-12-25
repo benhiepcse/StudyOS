@@ -1,9 +1,10 @@
 "use client";
 
-import { CalendarClock, Ellipsis, Flag, ListChecks, Trash2 } from "lucide-react";
+import { CalendarClock, Ellipsis, Flag, ListChecks, Play, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type { SubjectDTO } from "@/modules/academic/service";
+import { useStudyNow } from "@/modules/focus/queries";
 import { dayLabel, localParts } from "@/shared/time/local";
 import { Badge } from "@/shared/ui/Badge";
 import { Checkbox } from "@/shared/ui/Checkbox";
@@ -49,8 +50,10 @@ export function TaskMeta({ task, status, subject, now, timezone, column }: Pick<
 }
 
 export function TaskMenu({ task, done, onMove, onDelete }: { task: TaskDTO; done: boolean; onMove: (to: TaskStatus) => void; onDelete: () => void }) {
+  const { study } = useStudyNow();
   return (
     <Menu align="end" trigger={<IconButton label={`Tùy chọn cho ${task.title}`} className="bg-transparent hover:bg-(--flat-chip)"><Ellipsis aria-hidden /></IconButton>}>
+      {!done && <><MenuItem icon={<Play aria-hidden />} onSelect={() => void study(`task:${task.id}`)}>Học ngay</MenuItem><MenuSeparator /></>}
       <MenuLabel>{done ? "Mở lại task" : "Chuyển sang"}</MenuLabel>
       {nextStatuses(task).map((to) => <MenuItem key={to} onSelect={() => onMove(to)}>{STATUS_NAMES[to]}</MenuItem>)}
       <MenuSeparator />

@@ -11,6 +11,8 @@
 }
 
 @theme inline {
+  /* The larger the letters, the closer they stand. */
+  --text-lg--letter-spacing: -.01em; --text-xl--letter-spacing: -.014em; --text-2xl--letter-spacing: -.02em;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

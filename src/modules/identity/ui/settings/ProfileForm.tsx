@@ -1,8 +1,9 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ME as KEY, useMe } from "@/modules/identity/queries";
 import type { ProfileDTO } from "@/modules/identity/service";
 import { api, checkPerson } from "@/shared/http/client";
 import { ApiError } from "@/shared/http/errors";
@@ -16,14 +17,13 @@ import { Select } from "@/shared/ui/Select";
 import { fieldErrors, messageOf } from "../problems";
 
 type Values = Omit<ProfileDTO, "version">;
-const KEY = ["me"];
 const DAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const WEEK = [1, 2, 3, 4, 5, 6, 0].map((day) => ({ value: String(day), label: DAYS[day]! }));
 
 export function ProfileForm({ userId, initial }: { userId: string; initial: ProfileDTO }) {
   useEffect(() => checkPerson(userId), [userId]);
   const router = useRouter(), cache = useQueryClient(), saveKey = useSaveKey();
-  const { data: latest } = useQuery({ queryKey: KEY, queryFn: () => api<ProfileDTO>("GET", "/me"), initialData: initial });
+  const { data: latest = initial } = useMe(initial);
   // `base` is the profile that the first change was made to. A newer one from the server must not slip in under the changes:
   // saving with the version of `base` then gives a conflict, as it should.
   const [edit, setEdit] = useState<{ base: ProfileDTO; changes: Partial<Values> } | null>(null);
@@ -62,7 +62,9 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
       return setNote("Không có gì thay đổi.");
     }
     setSaving(true);
-    const { version } = profile;
+    // Another form of this page may have saved its part since: that is no conflict with this one.
+    const newest = cache.getQueryData<ProfileDTO>(KEY), same = (["displayName", "timezone", "weekStart"] as const).every((field) => newest?.[field] === profile[field]);
+    const { version } = same ? newest! : profile;
     try {
       const saved = await api<ProfileDTO>("PATCH", "/me", changed, { version, idempotencyKey: saveKey.keyFor([version, changed]) });
       saveKey.saved();

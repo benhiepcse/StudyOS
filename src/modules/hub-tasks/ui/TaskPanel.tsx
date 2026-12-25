@@ -21,14 +21,17 @@ import { SidePanel } from "@/shared/ui/SidePanel";
 import { toast } from "@/shared/ui/Toast";
 import { HUB_TASK_STATUSES, type HubTaskDTO, type HubTaskStatus } from "../domain";
 import { hubTaskInput, hubTaskProblems, readHubTask, type HubTaskValues } from "../form";
-import { activeAssignees, BACKLOG, isLate, mayProgress, outsideSprint, sprintOrder, STATUS_NAMES } from "../plan";
+import { activeAssignees, BACKLOG, isLate, mayProgress, outsideSprint, spanText, sprintOrder, STATUS_NAMES } from "../plan";
 import { useTaskParts, type HubWork } from "../queries";
+import { plannedSpan } from "../timeline";
 import { closeTask } from "./address";
 import { DeleteHubTask } from "./DeleteHubTask";
 import { HubTaskFields } from "./HubTaskFields";
 import { Drafts } from "./PartSection";
+import { PlannedSheet } from "./PlannedSheet";
 import { nameIn, TaskBadges } from "./TaskCard";
 import { TaskComments } from "./TaskComments";
+import { EarlyNote, TaskDeps } from "./TaskDeps";
 import { TaskHistory } from "./TaskHistory";
 import { TaskLabels } from "./TaskLabels";
 import { TaskLinks } from "./TaskLinks";
@@ -126,6 +129,7 @@ function Details({ task, work, hidden }: { task: HubTaskDTO; work: HubWork; hidd
   const due = task.dueAt && localParts(task.dueAt, timezone);
   const parts = useTaskParts(work, task.id), inside = parts.data;
   const saveKey = useSaveKey(), [busy, setBusy] = useState(false);
+  const [planning, setPlanning] = useState(false), planned = plannedSpan(task, timezone);
 
   async function send(method: "PUT" | "PATCH", path: string, body: unknown) {
     setBusy(true);
@@ -149,6 +153,7 @@ function Details({ task, work, hidden }: { task: HubTaskDTO; work: HubWork; hidd
         <div className="flex flex-wrap gap-1.5 empty:hidden"><TaskBadges {...{ task, late, outside }} /></div>
       </div>
       {task.blockedReason && <p className="flex gap-2 rounded-2xl bg-(--flat-chip) p-3 text-sm"><Ban aria-hidden className="mt-0.5 size-4 shrink-0 text-(--glass-danger-ink)" /><span className="min-w-0 wrap-anywhere">Bị chặn vì: {task.blockedReason}</span></p>}
+      <EarlyNote task={task} tasks={work.data!.tasks} />
       {task.needsReassignment && (
         <div className="grid gap-2.5 rounded-2xl bg-(--flat-chip) p-3 text-sm">
           <p className="flex gap-2"><UserRoundX aria-hidden className="mt-0.5 size-4 shrink-0 text-(--glass-warning-ink)" />Người làm đã rời nhóm khi việc chưa xong. Bấm Sửa để giao cho người khác.</p>
@@ -176,6 +181,12 @@ function Details({ task, work, hidden }: { task: HubTaskDTO; work: HubWork; hidd
           </ul>
         ) : "Chưa giao ai")}
         {fact("Hạn", due ? `${showDate(due.date)}, ${due.time}` : "Chưa có")}
+        {fact("Dự kiến làm", (
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {planned ? spanText({ startOn: planned.from, endOn: planned.to }, localParts(now, timezone).date) : "Chưa xếp ngày"}
+            <button type="button" onClick={() => setPlanning(true)} className="flex items-center rounded text-[13px] font-semibold text-(--glass-accent-ink) underline underline-offset-2 pointer-coarse:min-h-11">{planned ? "Đổi ngày" : "Xếp ngày"}<span className="sr-only"> dự kiến</span></button>
+          </span>
+        ))}
         {fact("Ưu tiên", PRIORITY[task.priority])}
         {fact("Ước lượng", task.estimatedMin ? showMinutes(task.estimatedMin) : "Chưa có")}
         {fact("Điểm", task.points ?? "Chưa có")}
@@ -184,12 +195,14 @@ function Details({ task, work, hidden }: { task: HubTaskDTO; work: HubWork; hidd
       {task.description && <section><h3 className="text-[15px] font-bold">Mô tả</h3><p className="mt-1.5 text-sm wrap-anywhere whitespace-pre-line">{task.description}</p></section>}
       {inside ? (
         <>
+          <TaskDeps {...{ task, work, parts }} />
           <TaskSteps parts={parts} items={inside.checklist} />
           <TaskLinks parts={parts} links={inside.links} />
           <TaskComments parts={parts} comments={inside.comments} people={people} />
           <TaskHistory history={inside.history} />
         </>
       ) : <QueryState what="việc nhỏ và bình luận" error={parts.error} retry={parts.refetch} />}
+      <PlannedSheet open={planning} onOpenChange={setPlanning} work={work} task={task} />
     </div>
   );
 }

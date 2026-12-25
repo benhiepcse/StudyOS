@@ -1,6 +1,6 @@
 import { CalendarCheck } from "lucide-react";
 import { expect, test } from "vitest";
-import { currentIndex, NAV, type NavItem, SETTINGS, tabsOf, pageMove } from "@/shared/ui/nav";
+import { currentIndex, GROUPS, NAV, type NavItem, SETTINGS, screensOf, tabsOf, pageMove } from "@/shared/ui/nav";
 
 const item = (href: string, tab?: boolean): NavItem => ({ href, label: href, icon: CalendarCheck, tab });
 
@@ -21,9 +21,12 @@ test("the tab bar shows every screen up to five, then the marked ones and the re
   expect(tabsOf(six).more.map((i) => i.href)).toEqual(["/b", "/d"]);
 });
 
-test("the menus have the screens that the owner asked for, in that order", () => {
-  expect(NAV.filter((i) => i.more !== true).map((i) => i.label)).toEqual(["Tổng quan", "Hôm nay", "Lịch", "Task", "Môn học", "Hub", "Tuần"]);
-  expect(NAV.filter((i) => i.more).map((i) => [i.label, i.more])).toEqual([["Môn học", 900], ["Hub", 900], ["Tuần", 1180], ["Inbox", true], ["Lịch thi", true], ["Điểm", true], ["Mục tiêu", true]]);
+test("the top bar has the four parts that the owner asked for, and the phone keeps its tabs", () => {
+  expect(GROUPS.map(({ key, label }) => [label, screensOf(NAV, key).map((i) => i.label)])).toEqual([
+    ["Tổng quan", ["Tổng quan"]], ["Kế hoạch", ["Hôm nay", "Lịch", "Tuần", "Task", "Inbox"]],
+    ["Học tập", ["Môn học", "Lịch thi", "Điểm", "Mục tiêu"]], ["Hub", ["Hub"]],
+  ]);
+  expect(screensOf(NAV, undefined).map((i) => i.label)).toEqual(["Học", "Thống kê"]);
   expect(tabsOf(NAV).tabs.map((i) => i.label)).toEqual(["Hôm nay", "Lịch", "Task", "Hub"]);
   expect(new Set([...NAV, SETTINGS].map((i) => i.href)).size).toBe(NAV.length + 1);
 });

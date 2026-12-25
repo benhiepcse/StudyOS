@@ -5,15 +5,19 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { HubTaskDTO } from "@/modules/hub-tasks/domain";
 import { BACKLOG, readFilters, shows } from "@/modules/hub-tasks/plan";
+import { calendarFilters } from "@/modules/hub-tasks/calendar-view";
 import { clip, useHubWork } from "@/modules/hub-tasks/queries";
 import { openTask } from "@/modules/hub-tasks/ui/address";
 import { Board } from "@/modules/hub-tasks/ui/Board";
 import { BoardTools } from "@/modules/hub-tasks/ui/BoardTools";
+import { HubCalendar } from "@/modules/hub-tasks/ui/HubCalendar";
 import { HubTaskForm } from "@/modules/hub-tasks/ui/HubTaskForm";
+import { Insight, SprintPicker } from "@/modules/hub-tasks/ui/Insight";
 import { Overview } from "@/modules/hub-tasks/ui/Overview";
 import { Plan } from "@/modules/hub-tasks/ui/Plan";
 import { SprintSheet } from "@/modules/hub-tasks/ui/SprintSheet";
 import { TaskPanel } from "@/modules/hub-tasks/ui/TaskPanel";
+import { Timeline } from "@/modules/hub-tasks/ui/Timeline";
 import { TrashSheet } from "@/modules/hub-tasks/ui/TrashSheet";
 import { isCode, messageOf } from "@/shared/http/problems";
 import { Button, ButtonLink } from "@/shared/ui/Button";
@@ -75,10 +79,10 @@ type GroupTab = keyof typeof GROUP;
 const FILTERS = ["sprint", "who", "priority", "label", "view", "col"];
 const NOBODY: never[] = [];
 
-/** The overview, the plan, the board and the group itself. Which one is open, what is filtered and which task is open are in the address. */
+/** The overview, the plan, the board, the timeline, the numbers and the group itself. Which one is open, what is filtered and which task is open are in the address. */
 function Living({ hub, leaving, setLeaving, onLeft }: { hub: HubDTO; leaving: boolean; setLeaving: (open: boolean) => void; onLeft: () => void }) {
   const router = useRouter(), params = useSearchParams(), asked = params.get("tab") ?? "", task = params.get("task");
-  const tab = asked in GROUP ? (asked as GroupTab) : asked === "plan" || asked === "board" ? asked : !asked && FILTERS.some((name) => params.has(name)) ? "board" : "overview", inGroup = tab in GROUP;
+  const tab = asked in GROUP ? (asked as GroupTab) : asked === "plan" || asked === "board" || asked === "calendar" || asked === "timeline" || asked === "insight" ? asked : !asked && FILTERS.some((name) => params.has(name)) ? "board" : "overview", inGroup = tab in GROUP;
   const others = useHubs().data?.items ?? [], votes = useVotes(hub.id).data, { now, when } = useClock();
   const waiting = votes?.items.filter((vote) => waitsForMe(vote, now)).length ?? 0;
   const deletion = votes?.options.find(({ action }) => action === "delete_hub");
@@ -97,7 +101,7 @@ function Living({ hub, leaving, setLeaving, onLeft }: { hub: HubDTO; leaving: bo
   };
   /** Says so when the new task is not on the screen. */
   const added = (one: HubTaskDTO) => {
-    const away = inGroup || tab === "overview", hidden = away || (tab === "board" && !shows(filters)(one));
+    const away = inGroup || tab === "overview" || tab === "calendar" || tab === "insight", hidden = away || (tab === "board" && !shows(filters)(one));
     if (hidden) toast({ title: `Đã thêm “${clip(one.title)}”`, description: away ? undefined : "Bộ lọc đang ẩn task này.", tone: "success", action: { label: "Mở", onClick: () => openTask(one.id) } });
   };
   const waits = waiting > 0 && <><span aria-hidden className="font-semibold text-(--glass-accent-ink) tabular-nums">{waiting}</span><span className="sr-only">, {waiting} đang chờ phiếu của bạn</span></>;
@@ -134,15 +138,21 @@ function Living({ hub, leaving, setLeaving, onLeft }: { hub: HubDTO; leaving: bo
         </>} />
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3 md:mb-4">
         <StripTabs label="Mục của Hub" current={address(inGroup ? "members" : tab)} className="max-w-full"
-          tabs={[{ href: address("overview"), label: "Tổng quan" }, { href: address("plan"), label: "Kế hoạch" }, { href: address("board"), label: "Board" }, { href: address("members"), label: <>Nhóm{!inGroup && waits}</> }]} />
+          tabs={[{ href: address("overview"), label: "Tổng quan" }, { href: address("plan"), label: "Kế hoạch" }, { href: address("board"), label: "Board" },
+            { href: address("calendar"), label: "Lịch" }, { href: address("timeline"), label: "Timeline" }, { href: address("insight"), label: "Thống kê" }, { href: address("members"), label: <>Nhóm{!inGroup && waits}</> }]} />
         <div className="ml-auto min-w-0 max-md:ml-0 max-md:w-full empty:hidden">
           {tab === "board" && work.data && work.data.tasks.length + sprints.length > 0 && <BoardTools filters={filters} sprints={sprints} labels={work.data.labels} members={work.members} list={params.get("view") === "list"} />}
+          {tab === "calendar" && work.data && <BoardTools filters={calendarFilters(params, sprints, work.data.labels)} sprints={sprints} labels={work.data.labels} members={work.members} list={null} />}
           {tab === "plan" && sprints.length > 0 && <Button onClick={() => setPlanning(true)}><Plus aria-hidden />Tạo Sprint</Button>}
+          {tab === "insight" && <SprintPicker sprints={sprints} asked={params.get("of")} />}
         </div>
       </div>
       {tab === "overview" ? <Overview hub={hub} onInvite={() => setInviting(true)} onIcon={() => setPicking(true)} onAddTask={() => setAdding(true)} />
         : tab === "board" ? <Board work={work} filters={filters} onAdd={() => setAdding(true)} onAdded={added} />
+        : tab === "calendar" ? <HubCalendar work={work} filters={calendarFilters(params, sprints, work.data?.labels)} />
         : tab === "plan" ? <Plan work={work} onAdd={() => setAdding(true)} onAddSprint={() => setPlanning(true)} />
+        : tab === "timeline" ? <Timeline work={work} onAdd={() => setAdding(true)} />
+        : tab === "insight" ? <Insight work={work} asked={params.get("of")} />
         : (
           <ScrollPanel ref={rows} label={GROUP[tab as GroupTab]} className="hub-part h-(--hub-part)"
             top={<Tabs label="Phần của nhóm" current={address(tab)} className="max-w-[460px]" tabs={(Object.keys(GROUP) as GroupTab[]).map((key) => ({ href: address(key), label: key === "votes" && waits

@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { JOBS } from "@/jobs";
+import { EVERY_MINUTE, JOBS } from "@/jobs";
 import { POST } from "@/app/api/internal/jobs/route";
 import { withActor } from "@/shared/db/client";
 import { withWorker } from "@/shared/db/worker";
-import { type JobHandler, kickJobs, runDueJobs } from "@/shared/jobs/runner";
+import { type JobHandler, kickJobs, runDueJobs, runMinute } from "@/shared/jobs/runner";
 import { admin, cleanup, createUser, localEnv } from "./helpers";
 
 // Ngoài một yêu cầu của Next thì dùng after() thật; trong test "sau câu trả lời" thì giữ việc lại để chạy tay.
@@ -58,6 +58,8 @@ beforeEach(() => {
   handler = vi.fn<JobHandler>(async () => {});
   for (const type of Object.keys(JOBS)) delete JOBS[type]; // không chạy job thật có trong database này
   JOBS[TYPE] = handler;
+  // Lời nhắc thật sẽ gửi cho mọi tài khoản trong database dùng chung này. Test không được chạy nó; reminders.test.ts thử riêng.
+  for (const name of Object.keys(EVERY_MINUTE)) delete EVERY_MINUTE[name];
   errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(async () => {
@@ -204,7 +206,7 @@ describe("quyền", () => {
     const callable = await admin`
       select proname from pg_proc
       where pronamespace = 'app'::regnamespace and has_function_privilege('app_worker', oid, 'execute') order by 1`;
-    expect(callable.map((f) => f.proname)).toEqual(["claim_jobs", "close_vote", "finish_job", "purge_hub", "purge_hub_task"]);
+    expect(callable.map((f) => f.proname)).toEqual(["claim_jobs", "close_vote", "finish_job", "purge_hub", "purge_hub_task", "send_reminders"]);
   });
 
   it("ba vai trò mới không vượt RLS, không có quyền quản trị, không thuộc vai trò nào", async () => {
@@ -302,6 +304,24 @@ describe("kickJobs", () => {
     await expect(later.tasks[0]()).resolves.toBeUndefined();
     await closeDb();
     expect(errorLog.mock.calls).toEqual([["[jobs] 28P01"]]);
+  });
+});
+
+describe("việc mỗi phút", () => {
+  it("chạy một lần theo nhịp, trước hàng đợi nên job treo không chặn được; hỏng thì chỉ ghi mã lỗi và không chặn việc khác; lệnh ghi không làm nó chạy", async () => {
+    const seen: string[] = [];
+    handler.mockImplementation(async () => void seen.push("job"));
+    EVERY_MINUTE.test_broken = async () => { throw Object.assign(new Error("nội dung riêng"), { code: "55P03" }); };
+    EVERY_MINUTE.test_minute = async () => void seen.push("phút");
+    await addBatch(1);
+    expect(await runMinute()).toBe(1);
+    expect(seen).toEqual(["phút", "job"]);
+    expect(errorLog.mock.calls).toEqual([["[jobs] test_broken 55P03"]]);
+    later.tasks = [];
+    await addBatch(1);
+    kickJobs();
+    await later.tasks[0]();
+    expect(seen).toEqual(["phút", "job", "job"]);
   });
 });
 

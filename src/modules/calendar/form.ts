@@ -1,7 +1,11 @@
 import { addDays, localParts, parseTime } from "@/shared/time/local";
 import { dateProblem } from "@/shared/ui/DateField";
 import { timeProblem } from "@/shared/ui/TimeField";
-import type { BlockDTO } from "./domain";
+import type { BlockDTO, UnscheduledItem } from "./domain";
+
+/** Task của một phiên mới, trong một chữ: task nhóm có "hub:" đứng trước. */
+export const taskValue = ({ source, id }: Pick<UnscheduledItem, "source" | "id">) => (source === "hub_task" ? `hub:${id}` : id);
+export const taskInput = (value: string) => (value.startsWith("hub:") ? { hubTaskId: value.slice(4) } : { taskId: value });
 
 /** Các ô của form phiên. Kết thúc không muộn hơn bắt đầu nghĩa là sang ngày hôm sau. */
 export interface BlockValues { taskId: string; date: string; start: string; end: string; locked: boolean; place: boolean }
@@ -25,6 +29,13 @@ export function blockProblems(values: BlockValues) {
     start: start ? timeProblem(start) : "Chọn giờ bắt đầu.",
     end: !end ? "Chọn giờ kết thúc." : timeProblem(end) ?? (known(values) && start === end ? "Giờ kết thúc phải khác giờ bắt đầu." : undefined),
   };
+}
+
+/** Phiên kết thúc sau hạn. Cùng luật với `blockConflict` ở server: phút của hạn vẫn còn trong hạn. */
+export function afterDue(values: BlockValues, dueAt: string | null | undefined, timezone: string): boolean {
+  if (!dueAt || Object.values(blockProblems({ ...values, taskId: "-" })).some(Boolean)) return false;
+  const at = ({ date, time }: { date: string; time: string }) => Date.parse(`${date}T${time}:00Z`);
+  return at(blockTimes(values).end) > at(localParts(dueAt, timezone)) + 60_000;
 }
 
 export const blockTimes = (values: BlockValues) => ({

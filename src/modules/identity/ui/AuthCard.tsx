@@ -1,6 +1,7 @@
 "use client";
 /* Lucian UX/UI Prompt #062 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#062 */
 
+import logo from "@/shared/app-icon/logo.svg";
 import { useEffect, useId, useRef, useState, type FormEventHandler, type ReactNode } from "react";
 import { Glass } from "@/shared/glass/Glass";
 import { ButtonLink } from "@/shared/ui/Button";
@@ -49,7 +50,7 @@ export function AuthCard({ card, phase, title, intro, onSubmit, children, after 
       <div className="auth-card__panes">
         {/* post, and inputs without a name: a submit before React has started must not put a password in the address. */}
         <form method="post" noValidate aria-labelledby={titleId} className="auth-pane auth-pane--form" inert={isIn} onSubmit={onSubmit}>
-          <span className="auth-logo" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M6 13.5l4.5 4.5L20 8.5" /></svg></span>
+          <img src={logo.src} alt="" width={48} height={48} className="auth-logo" />
           <h1 id={titleId}>{title}</h1>
           <div className="auth-intro">{intro}</div>
           {children}

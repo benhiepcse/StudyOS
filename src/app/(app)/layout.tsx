@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { HeaderClock } from "@/modules/focus/ui/HeaderClock";
 import { getProfile } from "@/modules/identity/service";
 import { AccountMenu } from "@/modules/identity/ui/AccountMenu";
 import { ReauthDialog } from "@/modules/identity/ui/ReauthDialog";
@@ -27,7 +28,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <QueryProvider userId={id}>
         <Sync userId={id} rev={syncRev} />
         <Shell person={{ id, name: displayName, email, timezone, weekStart }}
-          tools={<><CommandPalette /><QuickAdd /><Bell /><ThemeButton /><AccountMenu /></>}>{children}</Shell>
+          tools={<><HeaderClock /><CommandPalette /><QuickAdd /><Bell /><ThemeButton /><AccountMenu /></>}>{children}</Shell>
       </QueryProvider>
       <ReauthDialog email={email} />
       {/* Next to the shell, not in it: an open menu switches off everything else under <body>, but not the messages. */}

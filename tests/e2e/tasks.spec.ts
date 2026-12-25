@@ -85,8 +85,7 @@ test("a task leaves the Inbox once it has a subject or a due date, and a date wi
   await button(page, "Lưu thay đổi").click();
   await expect(page.getByText("Không có gì thay đổi.")).toBeVisible();
   expect(sent).toHaveLength(1);
-  await button(page, "Thêm màn hình khác").click();
-  await page.getByRole("menuitem", { name: "Inbox" }).click();
+  await page.locator(".sub-nav").getByRole("link", { name: "Inbox" }).click();
   await expect(page.getByText("Inbox trống")).toBeVisible();
 });
 

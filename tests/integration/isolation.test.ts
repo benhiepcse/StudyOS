@@ -8,6 +8,7 @@ import { createEvent } from "@/modules/calendar/event-service";
 import { createSeries, editSeries } from "@/modules/calendar/series-service";
 import { createBlock } from "@/modules/calendar/service";
 import { createExam } from "@/modules/exams/service";
+import { addManualFocus, startFocus } from "@/modules/focus/service";
 import { createGoal } from "@/modules/goals/service";
 import { DEFAULT_BANDS } from "@/modules/grades/domain";
 import { saveBands, saveGrades } from "@/modules/grades/service";
@@ -40,7 +41,7 @@ vi.mock("@/shared/auth/session", () => ({ getUserId: async () => actor.getStore(
 const SECRET = `bí-mật-${randomUUID()}`;
 const DAY = "2030-01-07"; // thứ Hai
 const at = (time: string) => ({ date: DAY, time });
-const ids = {} as Record<"semester" | "empty" | "subject" | "topic" | "task" | "item" | "block" | "event" | "exam" | "goal" | "series" | "hub" | "soloHub" | "invite" | "vote" | "notice" | "member" | "hubTask" | "freeTask" | "trashedTask" | "sprint" | "oldSprint" | "newSprint" | "label" | "comment" | "link" | "hubItem" | "milestone" | "meeting" | "hubBlock", string>;
+const ids = {} as Record<"semester" | "empty" | "subject" | "topic" | "task" | "item" | "block" | "event" | "exam" | "goal" | "series" | "hub" | "soloHub" | "invite" | "vote" | "notice" | "member" | "hubTask" | "freeTask" | "trashedTask" | "sprint" | "oldSprint" | "newSprint" | "label" | "comment" | "link" | "hubItem" | "milestone" | "meeting" | "hubBlock" | "focus" | "focusRunning", string>;
 let photo: Buffer;
 let a: string;
 let b: string;
@@ -72,6 +73,8 @@ beforeAll(async () => {
       exam: (await createExam(tx, { title: SECRET, subjectId: subject.id, start: at("16:00"), durationMin: 60 })).id,
       goal: (await createGoal(tx, { title: SECRET, period: "week", dueOn: DAY, subjectIds: [subject.id], taskIds: [task.id] })).id,
     });
+    ids.focus = (await addManualFocus(tx, { date: "2024-01-08", time: "09:00", minutes: 30, taskId: task.id })).id;
+    ids.focusRunning = (await startFocus(tx, { mode: "stopwatch", taskId: task.id })).id;
     await saveGrades(tx, subject.id, subject.version, { mode: "parts", parts: [{ name: SECRET, weight: 100, score: 9 }] });
     await saveBands(tx, 1, { bands: DEFAULT_BANDS });
   });
@@ -224,9 +227,9 @@ const BY_CODE = ["POST /hubs/join", "POST /hubs/join/preview"];
 /** Đọc danh sách, hoặc sửa hồ sơ của chính người gọi: câu trả lời cho B không được có gì của A. */
 const RANGE = `?from=${DAY}&to=${DAY}`;
 const LISTS: Record<string, string> = {
-  "GET /calendar": RANGE, "GET /calendar/unscheduled": "", "GET /dashboard": "", "GET /event-series": "", "GET /events": RANGE, "GET /exams": "", "GET /goals": "", "GET /grades": "", "GET /grades/bands": "", "GET /hubs": "", "GET /me": "",
+  "GET /calendar": RANGE, "GET /calendar/unscheduled": "", "GET /dashboard": "", "GET /event-series": "", "GET /events": RANGE, "GET /exams": "", "GET /focus/current": "", "GET /focus/hub-tasks": "", "GET /focus/sessions": "?from=2024-01-08&to=2024-01-08", "GET /goals": "", "GET /grades": "", "GET /grades/bands": "", "GET /hubs": "", "GET /insights": "?date=2024-01-08", "GET /me": "",
   "GET /notifications": "",
-  "GET /semesters": "", "GET /subjects": "?includeArchived=true", "GET /sync/state": "", "GET /tasks": "", "GET /time-blocks": RANGE,
+  "GET /semesters": "", "GET /subjects": "?includeArchived=true", "GET /subjects/overview": "", "GET /sync/state": "", "GET /tasks": "", "GET /time-blocks": RANGE,
 };
 
 /** Lệnh nhắm vào một dòng của A, hoặc gắn dữ liệu mới vào nó. Thứ tự này cũng là thứ tự A chạy ở test cuối. */
@@ -270,6 +273,11 @@ const TARGETS: Record<string, Case> = {
       sessions: [{ weekday: 2, localStart: "08:00", localEnd: "09:00", startDate: DAY, endDate: "2030-02-04", intervalWeeks: 1 }],
     }),
   },
+  "POST /focus/manual": { body: () => ({ date: "2024-01-09", time: "09:00", minutes: 30, taskId: ids.task }) },
+  "PATCH /focus/sessions/[id]": one("focus", "focus_sessions", () => ({ minutes: 20 })),
+  "DELETE /focus/sessions/[id]": one("focus", "focus_sessions"),
+  "POST /focus/sessions/[id]/action": one("focusRunning", "focus_sessions", () => ({ action: "cancel" })),
+  "POST /focus/sessions": { body: () => ({ mode: "stopwatch", taskId: ids.task }) },
   "POST /tasks/[id]/checklist": { params: () => ({ id: ids.task }), body: () => ({ title: "x" }) },
   "PATCH /tasks/[id]/checklist/[itemId]": { params: () => ({ id: ids.task, itemId: ids.item }), body: () => ({ checked: true }) },
   "DELETE /tasks/[id]/checklist/[itemId]": { params: () => ({ id: ids.task, itemId: ids.item }) },
@@ -359,7 +367,8 @@ describe("API", () => {
     const [method, path] = name.split(" ");
     const [forA, forB] = [await call(a, method, path, undefined, { query }), await call(b, method, path, undefined, { query })];
     expect([forA.status, forB.status]).toEqual([200, 200]);
-    if (!["GET /me", "GET /sync/state", "GET /grades/bands"].includes(name)) expect(forA.text).toContain(SECRET);
+    // /subjects/overview chỉ trả mã môn và các con số, không có tên.
+    if (!["GET /me", "GET /sync/state", "GET /grades/bands"].includes(name)) expect(forA.text).toContain(name === "GET /subjects/overview" ? ids.subject : SECRET);
     for (const secret of [SECRET, a, ...Object.values(ids)]) expect(forB.text).not.toContain(secret);
   });
 

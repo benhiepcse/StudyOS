@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { GET, PATCH } from "@/app/api/v1/me/route";
+import { DEFAULT_POMODORO, DEFAULT_REMINDERS } from "@/modules/identity/schema";
 import { admin, cleanup, createUser } from "./helpers";
 
 const actor = await vi.hoisted(async () => {
@@ -53,7 +54,45 @@ describe("hồ sơ", () => {
     expect(await revisions(id)).toEqual([sync + 2, plan + 1]);
   });
 
+  it("nhắc hạn, giờ yên lặng, Pomodoro: mặc định, sửa từng phần, tắt, và không đụng phần khác của settings", async () => {
+    const { id } = await createUser();
+    const before = (await call(id)).data;
+    expect(before).toMatchObject({ reminders: DEFAULT_REMINDERS, quietHours: null, pomodoro: DEFAULT_POMODORO });
+    // SQL có mặc định riêng của nó: hai bên phải luôn giống nhau.
+    for (const [type, { on, before: marks }] of Object.entries(DEFAULT_REMINDERS)) {
+      const [row] = await admin`select app.reminder_marks('{}', ${type}) as marks`;
+      expect(row.marks, type).toEqual(on ? marks : []);
+    }
+    await admin`update app.profiles set settings = '{"khác": 1}' where id = ${id}`;
+    const patch = { reminders: { task: { on: true, before: [120, 360, 120] } }, quietHours: { from: "22:00", to: "07:00" } };
+    const [sync, plan] = await revisions(id);
+    const saved = (await call(id, patch, 1)).data;
+    expect(saved).toMatchObject({ reminders: { ...DEFAULT_REMINDERS, task: { on: true, before: [360, 120] } }, quietHours: patch.quietHours, version: 2 });
+    expect(await revisions(id)).toEqual([sync + 1, plan]);
+    const pomodoro = { focusMin: 50, breakMin: 10, longBreakMin: 20, rounds: 3 };
+    await call(id, { reminders: { exam: { on: false, before: [1440] } }, pomodoro }, 2);
+    expect((await call(id, { quietHours: null, displayName: "An" }, 3)).data).toMatchObject({
+      reminders: { ...DEFAULT_REMINDERS, task: { on: true, before: [360, 120] }, exam: { on: false, before: [1440] } }, quietHours: null, pomodoro,
+    });
+    const [row] = await admin`select settings, quiet_hours from app.profiles where id = ${id}`;
+    expect(row).toMatchObject({ settings: { khác: 1 }, quiet_hours: {} });
+    expect(Object.keys(row.settings.reminders).sort()).toEqual(["exam", "task"]);
+  });
+
+  it("cài đặt hỏng trong database đọc ra là mặc định, ở cả màn hình lẫn lời nhắc", async () => {
+    const { id } = await createUser();
+    const broken = { reminders: { task: { on: "có", before: ["x", 1.5, {}] }, exam: 5, meeting: { before: "x" } }, pomodoro: [] };
+    await admin`update app.profiles set settings = ${admin.json(broken)}, quiet_hours = '{"from": "25:00", "to": 7}' where id = ${id}`;
+    expect((await call(id)).data).toMatchObject({ reminders: DEFAULT_REMINDERS, quietHours: null, pomodoro: DEFAULT_POMODORO });
+    for (const type of ["task", "exam", "meeting"]) await admin`select app.reminder_marks(settings, ${type}) from app.profiles where id = ${id}`;
+    expect([...await admin`select q.* from app.profiles, app.quiet_window(quiet_hours, timezone, now()) q where id = ${id}`])
+      .toEqual([]);
+  });
+
   it.each([
+    [{ reminders: { task: { on: true, before: [] } } }], [{ reminders: { task: { on: true, before: [7] } } }], [{ reminders: { task: { on: true } } }],
+    [{ reminders: { khác: { on: true, before: [10] } } }], [{ quietHours: { from: "22:00", to: "22:00" } }], [{ quietHours: { from: "22", to: "07:00" } }],
+    [{ pomodoro: { focusMin: 0, breakMin: 5, longBreakMin: 15, rounds: 4 } }],
     [{ displayName: "   " }], [{ displayName: "x".repeat(81) }], [{ timezone: "UTC+7" }], [{ timezone: "Asia/Khong_Co" }],
     [{ weekStart: 7 }], [{ weekStart: 1.5 }], [{}], [{ version: 9, displayName: "An" }],
   ])("từ chối %j", async (body) => {

@@ -119,7 +119,7 @@ test("the week in hours, the next exam and the tasks of each subject", async ({ 
   await call(page, "POST", "/time-blocks", { taskId: task.id, start: at(day(0), "20:00"), end: at(day(0), "21:30") });
   await call(page, "POST", "/exams", { subjectId: id, title: "Giữa kỳ", start: at(day(5), "08:00"), durationMin: 90 });
   await page.reload();
-  const hours = page.getByRole("region", { name: "Giờ đã xếp tuần này" });
+  const hours = page.getByRole("region", { name: "Giờ tuần này" });
   await expect(hours.getByRole("img")).toHaveCount(7);
   await expect(hours.getByRole("img", { name: /phiên làm việc 1 giờ 30, buổi học 2 giờ/ })).toHaveCount(1);
   await expect(page.getByRole("region", { name: "Kỳ thi sắp tới" }).getByRole("listitem")).toContainText(["Còn 5 ngày"]);

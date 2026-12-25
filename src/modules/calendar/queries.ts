@@ -10,7 +10,7 @@ import { fieldErrors, isCode, messageOf } from "@/shared/http/problems";
 import { useSaveKey } from "@/shared/http/useSaveKey";
 import { WEEKDAY_NAMES, localParts, showDate, weekdayOf } from "@/shared/time/local";
 import { toast } from "@/shared/ui/Toast";
-import type { BlockDTO } from "./domain";
+import type { BlockDTO, UnscheduledDTO } from "./domain";
 import { shifted } from "./plan";
 
 /** Khóa này cũng được viết trong tasks/queries.ts: đổi một task thì phiên của nó được tải lại. */
@@ -45,6 +45,10 @@ export const useOpenTasks = (enabled: boolean) =>
       return tasks;
     },
   });
+
+/** Task cá nhân và task nhóm của mình chưa có phiên nào sắp tới. Khóa bắt đầu bằng khóa của Lịch nên được tải lại cùng Lịch. */
+export const useUnscheduled = (enabled = true) =>
+  useQuery({ queryKey: ["calendar", "unscheduled"], enabled, queryFn: () => api<UnscheduledDTO>("GET", "/calendar/unscheduled") });
 
 export function useBlockWrites() {
   const cache = useQueryClient();

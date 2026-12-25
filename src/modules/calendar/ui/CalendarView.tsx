@@ -1,9 +1,9 @@
 "use client";
 
-import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, CircleAlert, Plus, Repeat, Timer } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, CircleAlert, ListTodo, Plus, Repeat, Timer, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useSubjects } from "@/modules/academic/queries";
 import { ExamForm } from "@/modules/exams/ui/ExamForm";
 import { messageOf } from "@/shared/http/problems";
@@ -15,32 +15,41 @@ import { IconButton } from "@/shared/ui/IconButton";
 import { Menu, MenuItem } from "@/shared/ui/Menu";
 import { ScrollPanel } from "@/shared/ui/ScrollPanel";
 import { Segmented } from "@/shared/ui/Segmented";
+import { Sheet } from "@/shared/ui/Sheet";
 import { PageHeader } from "@/shared/ui/shell/PageHeader";
 import { usePerson } from "@/shared/ui/shell/Shell";
 import { Skeleton } from "@/shared/ui/Skeleton";
 import { toast } from "@/shared/ui/Toast";
-import { useCalendar } from "../calendarQueries";
-import { filtered, hourFrom, onlyThisOne, readView, step, type View, viewQuery, viewRange, type ViewState, viewTitle } from "../calendarView";
-import type { BlockDTO, CalendarItem } from "../domain";
+import { cn } from "@/shared/ui/utils";
+import { useCalendar, useSessions } from "../calendarQueries";
+import { filtered, hourFrom, onlyThisOne, readView, sessionMinutes, step, type View, viewQuery, viewRange, type ViewState, viewTitle } from "../calendarView";
+import type { BlockDTO, CalendarItem, UnscheduledItem } from "../domain";
 import { fullDay, hours, readWhen, type When } from "../eventForm";
 import { useCalendarWrites } from "../eventQueries";
-import { loadBlock, useBlocks } from "../queries";
+import { taskValue, type BlockValues } from "../form";
+import { loadBlock, useBlocks, useUnscheduled } from "../queries";
 import { BlockForm } from "./BlockForm";
 import { CalendarFilters } from "./CalendarFilters";
 import { CalendarGrid } from "./CalendarGrid";
+import { AgendaItem, GridItem, shapeOf } from "./CalendarItemView";
 import { EventForm } from "./EventForm";
 import { SeriesEditor } from "./SeriesEditor";
 import { SeriesScopeDialog } from "./SeriesScopeDialog";
 import { SessionsSheet } from "./SessionsSheet";
 import { TimetableForm } from "./TimetableForm";
+import { Unscheduled } from "./Unscheduled";
 
 const VIEW_NAMES: { value: View; label: string }[] = [{ value: "day", label: "Ngày" }, { value: "week", label: "Tuần" }, { value: "month", label: "Tháng" }, { value: "agenda", label: "Sắp tới" }];
-const PHONE = "(max-width: 767px)";
-const subscribe = (changed: () => void) => {
-  const query = matchMedia(PHONE);
-  query.addEventListener("change", changed);
-  return () => query.removeEventListener("change", changed);
-};
+const media = (text: string) => ({
+  subscribe: (changed: () => void) => {
+    const query = matchMedia(text);
+    query.addEventListener("change", changed);
+    return () => query.removeEventListener("change", changed);
+  },
+  matches: () => matchMedia(text).matches,
+});
+const PHONE = media("(max-width: 767px)"), BESIDE = media("(min-width: 1024px)"), ROOMY = media("(min-width: 1280px)");
+const no = () => false;
 
 const NOTHING: CalendarItem[] = [];
 
@@ -48,7 +57,7 @@ const NOTHING: CalendarItem[] = [];
 type Panel =
   | { form: "event"; eventId?: string; start?: When }
   | { form: "exam"; examId: string }
-  | { form: "block"; block: BlockDTO | null; start?: { date: string } }
+  | { form: "block"; block: BlockDTO | null; start?: Partial<Pick<BlockValues, "taskId" | "date" | "start" | "end">> }
   | { form: "series"; seriesId: string; date: string }
   | { form: "sessions"; seriesId: string }
   | { form: "timetable" };
@@ -58,7 +67,7 @@ export function CalendarView() {
   const { timezone, weekStart } = usePerson(), router = useRouter(), address = useSearchParams();
   const today = localParts(useNow(), timezone).date;
   const state = readView(address), date = state.day ?? today;
-  const phone = useSyncExternalStore(subscribe, () => matchMedia(PHONE).matches, () => null);
+  const phone = useSyncExternalStore(PHONE.subscribe, PHONE.matches, () => null);
   const view = state.view ?? (phone === null ? null : phone ? "agenda" : "week"), shown = view ?? "week";
   // From the address itself, which a second quick press finds newer than this drawing of the page.
   function go(change: Partial<ViewState> | ((date: string) => Partial<ViewState>)) {
@@ -69,9 +78,35 @@ export function CalendarView() {
 
   const { query: { error, refetch }, items: all, move, moving, asking, askingVersion, moveSession, putBack } = useCalendar(from, to);
   const kinds = state.kinds.join(), subjects = state.subjects.join();
-  const items = useMemo(() => all && filtered(all, kinds ? kinds.split(",") as ViewState["kinds"] : [], subjects ? subjects.split(",") : []), [all, kinds, subjects]);
+  const { placing, leaving, place, remove } = useSessions();
+  // What was dropped a moment ago shows also when a filter hides sessions: it would look as if nothing had happened.
+  const items = useMemo(() => all && [...filtered(all, kinds ? kinds.split(",") as ViewState["kinds"] : [], subjects ? subjects.split(",") : []).filter(({ key }) => !(key in leaving)), ...Object.values(placing)],
+    [all, kinds, subjects, leaving, placing]);
   const names = useSubjects().data, subjectNames = useMemo(() => new Map(names?.map(({ id, name }) => [id, name])), [names]);
   const homeless = useBlocks(from, to, timezone).blocks?.filter(({ displaced }) => displaced) ?? [];
+  const saving = useMemo(() => ({ ...moving, ...placing }), [moving, placing]), shape = useCallback((item: CalendarItem) => shapeOf(item, timezone), [timezone]);
+
+  // The tasks without a session: beside the calendar when there is room, or else behind a button.
+  const beside = useSyncExternalStore(BESIDE.subscribe, BESIDE.matches, no), roomy = useSyncExternalStore(ROOMY.subscribe, ROOMY.matches, no);
+  const [trayChoice, setTray] = useState<boolean | null>(null), [listOpen, setListOpen] = useState(false), [leavingNow, setLeavingNow] = useState(false);
+  const tray = beside && (trayChoice ?? roomy), waiting = useUnscheduled().data?.total ?? 0;
+  const trayBox = useRef<HTMLDivElement>(null), trayButton = useRef<HTMLButtonElement>(null), held = useRef<CalendarItem | null>(null);
+  function onDrag(item: CalendarItem | null, at?: { x: number; y: number }) {
+    const box = trayBox.current?.getBoundingClientRect(), one = held.current;
+    held.current = item;
+    setLeavingNow(item?.kind === "block");
+    if (item || !at || !box || one?.kind !== "block") return;
+    if (at.x >= box.left && at.x <= box.right && at.y >= box.top && at.y <= box.bottom) void remove(one);
+  }
+  const placeByForm = (item: UnscheduledItem, start: Partial<BlockValues> = { date: date < today ? today : date }) => {
+    setListOpen(false);
+    show({ form: "block", block: null, start: { taskId: taskValue(item), ...start } });
+  };
+  function dropped(item: UnscheduledItem, day: string, startAt: string | null) {
+    if (!startAt) return placeByForm(item, { date: day }); // a day of a month has no hours
+    const shown = { startAt, endAt: new Date(Date.parse(startAt) + sessionMinutes(item) * 60_000).toISOString() }, when = readWhen(shown, timezone);
+    void place(item, when, shown, () => placeByForm(item, { date: day, start: when.start.time, end: when.end.time }));
+  }
   const narrowed = state.kinds.length + state.subjects.length > 0;
 
   const { changed } = useCalendarWrites();
@@ -84,8 +119,10 @@ export function CalendarView() {
 
   async function edit(item: CalendarItem) {
     const { source, sourceId, taskId, hub, originalDate } = item;
+    if (!item.version) return; // dropped a moment ago, and not saved yet
     if (source === "task") return router.push(`/tasks/${taskId}`);
-    if (source === "hub_task" || source === "hub_event") return router.push(`/hubs/${hub!.id}`);
+    if (source === "hub_task") return router.push(`/hubs/${hub!.id}?task=${sourceId}`);
+    if (source === "hub_event") return router.push(`/hubs/${hub!.id}?tab=calendar&view=day&day=${localParts(item.startAt, timezone).date}`);
     if (item.kind === "exam") return show({ form: "exam", examId: sourceId });
     if (source === "event") return show({ form: "event", eventId: sourceId });
     if (source === "series") return show({ form: "series", seriesId: sourceId, date: originalDate! });
@@ -109,14 +146,22 @@ export function CalendarView() {
           <MenuItem icon={<Timer aria-hidden />} onSelect={() => show({ form: "block", block: null, start: { date } })}>Phiên làm việc</MenuItem>
         </Menu>
       </>} />
+      <div className={cn(tray && "grid grid-cols-[minmax(0,1fr)_280px] gap-4")}>
       <ScrollPanel material="dense" below="actions" label="Lịch" className="max-md:[&>[role=region]]:px-2" top={
         <div className="grid gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <IconButton label="Khoảng trước" onClick={() => go((day) => ({ day: step(shown, day, -1) }))}><ChevronLeft aria-hidden /></IconButton>
             <p aria-live="polite" className="text-[15px] font-semibold tabular-nums">{view && viewTitle(view, date, weekStart)}</p>
             <IconButton label="Khoảng sau" onClick={() => go((day) => ({ day: step(shown, day, 1) }))}><ChevronRight aria-hidden /></IconButton>
-            <Segmented label="Cách xem" options={VIEW_NAMES} value={shown} onValueChange={(next) => go({ view: next })} className="ml-auto max-lg:w-full lg:w-[360px]" />
+            {beside && !tray && <Button ref={trayButton} className="ml-auto" onClick={() => setTray(true)}><ListTodo aria-hidden />Chưa xếp lịch{waiting > 0 && <span className="tabular-nums">({waiting})</span>}</Button>}
+            <Segmented label="Cách xem" options={VIEW_NAMES} value={shown} onValueChange={(next) => go({ view: next })} className={cn("max-lg:w-full lg:w-[300px]", (tray || !beside) && "ml-auto")} />
           </div>
+          {!beside && waiting > 0 && (
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <p className="min-w-0"><span className="font-semibold tabular-nums">{waiting}</span> task chưa xếp lịch</p>
+              <Button ref={trayButton} onClick={() => setListOpen(true)}><CalendarPlus aria-hidden />Xếp lịch</Button>
+            </div>
+          )}
           {!items && !error && view !== "agenda" && <p role="status" className="text-sm text-(--text-2)">Đang tải lịch…</p>}
           {homeless.length > 0 && (
             <p className="text-[13px]">{homeless.length} phiên chưa có chỗ trên lịch. <Link className="font-semibold text-(--glass-accent-ink) underline" href={`/week?day=${localParts(homeless[0]!.startAt, timezone).date}`}>Xếp lại ở Tuần</Link></p>
@@ -135,16 +180,37 @@ export function CalendarView() {
           <EmptyState icon={<CalendarDays />} title={narrowed ? "Không có mục nào khớp bộ lọc" : "Bốn tuần này chưa có gì"} description={narrowed ? undefined : "Thêm lịch học, lịch thi hoặc hạn của task, chúng sẽ hiện ở đây."}
             action={narrowed ? <Button onClick={() => go({ kinds: [], subjects: [] })}>Bỏ lọc</Button> : undefined} />
         ) : (
-          <CalendarGrid view={view} date={date} items={items ?? NOTHING} subjects={subjectNames} moving={moving} onOpen={(item) => void edit(item)} onDay={(day) => go({ view: "day", day })}
+          <CalendarGrid view={view} date={date} items={items ?? NOTHING} moving={saving} shape={shape} dayRow="Hạn"
+            draw={(item, room) => <GridItem item={item} {...room} timezone={timezone} />} drawAgenda={(item) => <AgendaItem item={item} subject={subjectNames.get(item.subjectId ?? "")} timezone={timezone} />}
+            onIncoming={dropped} onDrag={onDrag} onOpen={(item) => void edit(item)} onDay={(day) => go({ view: "day", day })}
             onSlot={(day, time) => show({ form: "event", start: time ? hourFrom(day, time) : { start: { date: day, time }, end: { date: "", time } } })}
             onMove={(item, to) => void move({ item, to })}
             onHeld={(item) => toast({ title: "Giờ thi luôn khóa trên lịch", description: `Muốn đổi ngày giờ của “${item.title}” thì sửa trong form Lịch thi.`, action: { label: "Mở form", onClick: () => void edit(item) } })} />
         )}
       </ScrollPanel>
+      {tray && (
+        <div ref={trayBox} className="min-w-0">
+          <ScrollPanel label="Task chưa xếp lịch" top={
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[15px] font-bold">Chưa xếp lịch{waiting > 0 && <span className="ml-1.5 text-sm font-semibold text-(--text-2) tabular-nums">{waiting}</span>}</h2>
+                <IconButton label="Ẩn danh sách chưa xếp lịch" onClick={() => { setTray(false); setTimeout(() => trayButton.current?.focus()); }}><X aria-hidden /></IconButton>
+              </div>
+              <p className={cn("mt-1 text-[13px]", leavingNow ? "font-semibold" : "text-(--text-2)")}>{leavingNow ? "Thả vào đây để bỏ phiên, task vẫn còn." : "Kéo task vào lịch để đặt giờ làm."}</p>
+            </div>
+          }>
+            <Unscheduled draggable hidden={({ id }) => `new:${id}` in placing} onPlace={(item) => placeByForm(item)} />
+          </ScrollPanel>
+        </div>
+      )}
+      </div>
 
+      <Sheet open={listOpen && !beside} onOpenChange={setListOpen} title="Chưa xếp lịch" description="Chọn một task để đặt giờ làm." returnFocus={trayButton}>
+        <Unscheduled hidden={({ id }) => `new:${id}` in placing} onPlace={(item) => placeByForm(item)} />
+      </Sheet>
       {panel?.form === "event" && <EventForm {...sheet} eventId={panel.eventId} start={panel.start} />}
       {panel?.form === "exam" && <ExamForm {...sheet} examId={panel.examId} />}
-      {panel?.form === "block" && <BlockForm {...sheet} block={panel.block} start={panel.start} />}
+      {panel?.form === "block" && <BlockForm {...sheet} block={panel.block} start={panel.start} returnFocus={trayButton} />}
       {panel?.form === "timetable" && <TimetableForm {...sheet} />}
       {panel?.form === "series" && <SeriesEditor {...sheet} action="edit" seriesId={panel.seriesId} date={panel.date} onSessions={() => show({ form: "sessions", seriesId: panel.seriesId })} />}
       {panel?.form === "sessions" && <SessionsSheet {...sheet} seriesId={panel.seriesId} />}

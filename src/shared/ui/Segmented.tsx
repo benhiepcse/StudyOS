@@ -44,7 +44,7 @@ function Track({ index, count, className, children, ...rest }: { index: number; 
   const track = cn("h-9 w-full rounded-full p-[3px] pointer-coarse:h-[50px]", className);
   return onPage
     ? <Glass material="frosted" radius={999} className={track} {...rest}>{content}</Glass>
-    : <div className={cn("bg-(--flat-trough)", track)} {...rest}>{content}</div>;
+    : <div className={cn("recess bg-(--flat-trough)", track)} {...rest}>{content}</div>;
 }
 
 /** Two to five short choices of which one is on. The selected one is a lens that travels. */

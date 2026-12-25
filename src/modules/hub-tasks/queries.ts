@@ -31,6 +31,12 @@ function inLine<T>(id: string, job: () => Promise<T>): Promise<T> {
   return next;
 }
 const RETRY_MS = 600;
+/** Mất trả lời thì gửi lại một lần. `send` phải dùng cùng một khóa idempotency cho cả hai lần. */
+export const twice = <T>(send: () => Promise<T>): Promise<T> => send().catch(async (error) => {
+  if (!unanswered(error)) throw error;
+  await new Promise((done) => setTimeout(done, RETRY_MS));
+  return send();
+});
 
 export type HubWork = ReturnType<typeof useHubWork>;
 
@@ -60,18 +66,13 @@ export function useHubWork(hubId: string, enabled: boolean, members: MemberDTO[]
     return messageOf(error);
   }
 
-  /** Thẻ đổi chỗ ngay. Mất trả lời thì gửi lại một lần với cùng khóa, nên không bao giờ chuyển hai lần. */
+  /** Thẻ đổi chỗ ngay. Gửi lại cũng với cùng khóa, nên không bao giờ chuyển hai lần. */
   async function move(task: HubTaskDTO, to: Omit<Move, "id">): Promise<boolean> {
     const one = { id: task.id, ...to, key: crypto.randomUUID() };
     setPending((list) => [...list, one]);
-    const send = () => api<HubTaskDTO>("POST", `/hub-tasks/${task.id}/move`, to, { idempotencyKey: one.key });
     let moved = true;
     try {
-      await inLine(hubId, () => send().catch(async (error) => {
-        if (!unanswered(error)) throw error;
-        await new Promise((done) => setTimeout(done, RETRY_MS));
-        return send();
-      }));
+      await inLine(hubId, () => twice(() => api<HubTaskDTO>("POST", `/hub-tasks/${task.id}/move`, to, { idempotencyKey: one.key })));
     } catch (error) {
       moved = false;
       toast({ title: `Chưa chuyển được “${clip(task.title)}”`, description: reason(error, task), tone: "error" });

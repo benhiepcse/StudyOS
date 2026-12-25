@@ -4,8 +4,8 @@ import { mayLeave } from "@/shared/http/useLeaveGuard";
 export function setAddress(changes: Record<string, string | null>, how: "push" | "replace" = "replace") {
   const next = new URLSearchParams(window.location.search);
   for (const [name, value] of Object.entries(changes)) if (value === null) next.delete(name); else next.set(name, value);
-  // Everything but the open task belongs to the board.
-  if (!("task" in changes)) next.set("tab", "board");
+  // Everything but the open task belongs to the board, or to the calendar while that is open.
+  if (!("task" in changes) && !("tab" in changes) && next.get("tab") !== "calendar") next.set("tab", "board");
   // `panel`: the entry before this one is the same page without the panel. Next adds its own data to the state.
   const state = { panel: how === "push" || window.history.state?.panel === true };
   window.history[`${how}State`](state, "", next.size ? `?${next}` : window.location.pathname);

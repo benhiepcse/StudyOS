@@ -4,7 +4,9 @@ import { BandsForm } from "@/modules/grades/ui/BandsForm";
 import { getProfile } from "@/modules/identity/service";
 import { ChangePasswordForm } from "@/modules/identity/ui/ChangePasswordForm";
 import { MotionSetting } from "@/modules/identity/ui/settings/MotionSetting";
+import { PomodoroForm } from "@/modules/identity/ui/settings/PomodoroForm";
 import { ProfileForm } from "@/modules/identity/ui/settings/ProfileForm";
+import { ReminderForm } from "@/modules/identity/ui/settings/ReminderForm";
 import { ThemeSetting } from "@/modules/identity/ui/settings/ThemeSetting";
 import { SignOutButton } from "@/modules/identity/ui/SignOutButton";
 import { requireUser } from "@/shared/auth/session";
@@ -21,14 +23,18 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Cài đặt" />
       <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        <Part title="Hồ sơ"><ProfileForm userId={id} initial={profile} /></Part>
         <div className="grid gap-4">
+          <Part title="Hồ sơ"><ProfileForm userId={id} initial={profile} /></Part>
+          <Part id="pomodoro" title="Pomodoro" note="Áp dụng cho phiên bắt đầu sau khi lưu."><PomodoroForm initial={profile} /></Part>
           <Part title="Giao diện" note="Chỉ áp dụng trên thiết bị này."><div className="grid gap-5"><ThemeSetting /><MotionSetting /></div></Part>
-          <Part title="Tài khoản" note={`Bạn đang đăng nhập bằng ${email}.`}><SignOutButton /></Part>
+        </div>
+        <div className="grid gap-4">
+          <Part id="nhac-han" title="Nhắc hạn" note="Nhắc chỉ hiện trong StudyOS, ở chuông thông báo. Không có email hay thông báo của điện thoại."><ReminderForm initial={profile} /></Part>
         </div>
         <div className="grid gap-4">
           <Part id="muc-diem" title="Mức điểm" note="Để dự đoán điểm và xếp mức ở trang Điểm."><BandsForm /></Part>
           <Part title="Đổi mật khẩu"><ChangePasswordForm email={email} /></Part>
+          <Part title="Tài khoản" note={`Bạn đang đăng nhập bằng ${email}.`}><SignOutButton /></Part>
         </div>
       </div>
     </>

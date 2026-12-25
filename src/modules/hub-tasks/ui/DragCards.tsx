@@ -31,6 +31,9 @@ const findSlot: CollisionDetection = ({ active, pointerCoordinates: at, droppabl
   });
   return [{ id: best.id, data: { before: next?.dataset.task ?? null } }];
 };
+/** A card that is let go of glides to its place instead of jumping there. */
+const GLIDE = { duration: 220, easing: "cubic-bezier(.2, .9, .3, 1)" };
+const glides = () => typeof window !== "undefined" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 const quiet = { onDragStart: () => undefined, onDragOver: () => undefined, onDragEnd: () => undefined, onDragCancel: () => undefined };
 
 export interface DragCardsProps {
@@ -120,7 +123,7 @@ export function DragCards({ groups, stacked = false, onMove, onOpen, overlay, ch
       </DragContext>
       <p id={`${id}-hint`} hidden>Enter để mở. Phím cách để nhấc thẻ, phím mũi tên để đổi chỗ, phím cách để thả, Esc để hủy.</p>
       <p role="status" aria-live="assertive" className="sr-only">{said}</p>
-      <DragOverlay dropAnimation={null}>{drag && !drag.byKey ? <div className="cursor-grabbing rounded-2xl bg-(--surface) shadow-(--glass-shadow)">{overlay(drag.task)}</div> : null}</DragOverlay>
+      <DragOverlay dropAnimation={glides() ? GLIDE : null}>{drag && !drag.byKey ? <div className="cursor-grabbing rounded-2xl bg-(--surface) shadow-(--glass-shadow)">{overlay(drag.task)}</div> : null}</DragOverlay>
     </DndContext>
   );
 }

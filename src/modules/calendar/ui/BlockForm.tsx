@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { CalendarX2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { api } from "@/shared/http/client";
@@ -21,14 +21,14 @@ import { Switch } from "@/shared/ui/Switch";
 import { TimeField } from "@/shared/ui/TimeField";
 import { toast } from "@/shared/ui/Toast";
 import type { BlockDTO } from "../domain";
-import { blockProblems, blockTimes, overnight, readBlock, type BlockValues } from "../form";
-import { useBlock, useBlockWrites, useOpenTasks } from "../queries";
+import { afterDue, blockProblems, blockTimes, overnight, readBlock, taskInput, taskValue, type BlockValues } from "../form";
+import { useBlock, useBlockWrites, useOpenTasks, useUnscheduled } from "../queries";
 import { BlockStates } from "./BlockItem";
 
 export interface BlockFormProps extends Pick<ModalProps, "open" | "onOpenChange" | "returnFocus"> {
   /** The session to edit, or null for a new one. */
   block: BlockDTO | null;
-  /** What a new session starts with: a date "2026-12-28", times "14:30". Any part can be left out. */
+  /** What a new session starts with: a task as `taskValue` writes it, a date "2026-12-28", times "14:30". Any part can be left out. */
   start?: Partial<Pick<BlockValues, "taskId" | "date" | "start" | "end">>;
 }
 
@@ -43,10 +43,10 @@ function Form({ open, onOpenChange, returnFocus, block, start }: BlockFormProps)
   const id = useId(), { timezone, weekStart } = usePerson();
   const today = localParts(useNow(), timezone).date;
   const writes = useBlockWrites(), latest = useBlock(block);
-  const tasks = useOpenTasks(open && !block);
+  const tasks = useOpenTasks(open && !block), waiting = useUnscheduled(open && !block);
   const lockKey = useSaveKey();
   // A task of a hub that is no longer theirs cannot be opened.
-  const place = latest?.taskId ? `/tasks/${latest.taskId}` : latest?.hub ? `/hubs/${latest.hub.id}` : null;
+  const place = latest?.taskId ? `/tasks/${latest.taskId}` : latest?.hub ? `/hubs/${latest.hub.id}?task=${latest.hubTaskId}` : null;
   const [locking, setLocking] = useState<boolean | null>(null); // what the switch is on its way to
   const [lockFailure, setLockFailure] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -60,7 +60,7 @@ function Form({ open, onOpenChange, returnFocus, block, start }: BlockFormProps)
     check: blockProblems,
     send: async (_, values, opts) => {
       if (block) return api("PATCH", `/time-blocks/${block.id}`, blockTimes(values), opts);
-      const saved = await api<BlockDTO>("POST", "/time-blocks", { taskId: values.taskId, ...blockTimes(values) }, opts);
+      const saved = await api<BlockDTO>("POST", "/time-blocks", { ...taskInput(values.taskId), ...blockTimes(values) }, opts);
       if (!values.locked) return saved;
       // The server makes every session unlocked. It is there now, so a failure from here on must not look like "not saved".
       return setLocked(saved, true).catch((error) => {
@@ -89,7 +89,7 @@ function Form({ open, onOpenChange, returnFocus, block, start }: BlockFormProps)
     if (result === "failed") return;
     if (result !== "unchanged") {
       writes.put(result.saved);
-      toast({ title: block ? "Đã lưu phiên" : `Đã xếp phiên cho “${result.saved.taskTitle}”`, tone: "success" });
+      toast({ title: block ? "Đã lưu phiên" : `Đã xếp phiên cho “${result.saved.taskTitle}”`, description: result.saved.conflict === "DEADLINE_MOVED" ? "Phiên kết thúc sau hạn của task." : undefined, tone: "success" });
     }
     close();
   }
@@ -112,7 +112,11 @@ function Form({ open, onOpenChange, returnFocus, block, start }: BlockFormProps)
     setLocking(null);
   }
 
-  const options = tasks.data?.map(({ id, title, dueAt }) => ({ value: id, label: title, note: dueAt ? dayLabel(localParts(dueAt, timezone).date, today) : undefined }));
+  const mine = tasks.data?.map(({ id, title, dueAt }) => ({ value: id, label: title, dueAt, hub: "" }));
+  // Of the tasks of hubs only those without a session to come are known here.
+  const theirs = waiting.data?.items.filter(({ source }) => source === "hub_task").map((one) => ({ value: taskValue(one), label: one.title, dueAt: one.dueAt, hub: one.hub?.name ?? "" }));
+  const all = mine && [...mine, ...theirs ?? []], dueAt = all?.find(({ value }) => value === values.taskId)?.dueAt;
+  const options = all?.map(({ value, label, dueAt, hub }) => ({ value, label, note: [hub, dueAt && dayLabel(localParts(dueAt, timezone).date, today)].filter(Boolean).join(" · ") || undefined }));
   return (
     <>
       <Sheet open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next); }} title={block ? "Sửa phiên" : "Xếp phiên"} returnFocus={returnFocus}
@@ -129,7 +133,7 @@ function Form({ open, onOpenChange, returnFocus, block, start }: BlockFormProps)
           ) : (
             <div className="grid justify-items-start gap-2">
               <Combobox className="w-full" label="Task" options={options ?? []} value={options?.some(({ value }) => value === values.taskId) ? values.taskId : ""} onValueChange={(taskId) => set({ taskId })}
-                error={problems.taskId ?? (tasks.error && !options ? "Chưa tải được danh sách task." : undefined)}
+                error={problems.taskId ?? problems.hubTaskId ?? (tasks.error && !options ? "Chưa tải được danh sách task." : undefined)}
                 hint={!options ? "Đang tải danh sách task…" : options.length ? "Gõ để tìm trong các task chưa xong." : "Không còn task nào chưa xong. Hãy thêm task trước."} />
               {tasks.error && !options && <Button loading={tasks.isFetching} onClick={() => void tasks.refetch()}>Thử lại</Button>}
             </div>
@@ -141,6 +145,7 @@ function Form({ open, onOpenChange, returnFocus, block, start }: BlockFormProps)
               <TimeField label="Kết thúc" disabled={!!latest && locked} value={values.end} error={problems.end ?? problems["end.date"] ?? problems["end.time"]} onValueChange={(end) => setTimes({ end })} />
             </div>
             <p aria-live="polite" className="mt-1.5 text-[13px] text-(--text-2) empty:hidden">{overnight(values) ? "Phiên kết thúc vào ngày hôm sau." : ""}</p>
+            <p aria-live="polite" className="mt-1.5 text-[13px] font-medium empty:hidden">{!latest && dueAt && afterDue(values, dueAt, timezone) && <span className="flex items-start gap-1.5"><CalendarX2 aria-hidden className="mt-px size-4 shrink-0 text-(--glass-danger-ink)" />Phiên kết thúc sau hạn của task ({dayLabel(localParts(dueAt, timezone).date, today)}, {localParts(dueAt, timezone).time}).</span>}</p>
           </div>
           <Switch label="Khóa giờ" hint={latest && locked ? "Mở khóa để đổi ngày giờ." : "Phiên khóa thì không dời được."} checked={locked} disabled={busy} onCheckedChange={(on) => void toggleLock(on)} />
           <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{lockFailure}</p>

@@ -2,8 +2,9 @@
 
 import { CalendarClock, CircleAlert, Plus } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useSubjects } from "@/modules/academic/queries";
+import { StudyNow } from "@/modules/focus/ui/StudyNow";
 import { isOverdue, type TaskDTO } from "@/modules/tasks/domain";
 import { OPEN, useTaskList, useTaskWrites } from "@/modules/tasks/queries";
 import { DeleteTask } from "@/modules/tasks/ui/DeleteTask";
@@ -18,6 +19,7 @@ import { PageHeader } from "@/shared/ui/shell/PageHeader";
 import { usePerson } from "@/shared/ui/shell/Shell";
 import { Skeleton } from "@/shared/ui/Skeleton";
 import { useRowFocus } from "@/shared/ui/useRowFocus";
+import type { BlockDTO } from "../domain";
 import { planDays, showMinutes } from "../plan";
 import { useBlocks } from "../queries";
 import { useCalendar } from "../calendarQueries";
@@ -92,6 +94,12 @@ function DueTasks({ today, now, timezone }: { today: string; now: number; timezo
   );
 }
 
+/** A session with its clock beside it. A task of a hub that is no longer theirs has none. */
+function SessionRow({ block: { taskId, hubTaskId, taskTitle }, children }: { block: BlockDTO; children: ReactNode }) {
+  const link = taskId ? `task:${taskId}` : hubTaskId && `hub:${hubTaskId}`;
+  return <div className="flex items-center gap-2">{children}{link && <StudyNow link={link} name={taskTitle} />}</div>;
+}
+
 /** The day by the clock: sessions, which can be edited here, among the classes, exams and events around them. */
 function Sessions({ today, now, timezone }: { today: string; now: number; timezone: string }) {
   const { blocks, error: blockError, refetch } = useBlocks(today, today, timezone), subjects = useSubjects();
@@ -115,7 +123,7 @@ function Sessions({ today, now, timezone }: { today: string; now: number; timezo
       ) : day.pieces.length || fixed!.length ? (
         <DayTimeline now={now} timezone={timezone} entries={[
           ...day.pieces.map((piece) => ({ key: piece.block.id, startAt: piece.block.startAt, endAt: piece.block.endAt, color: "var(--mod-calendar)",
-            content: <BlockItem piece={piece} date={today} timezone={timezone} onOpen={() => edit(piece.block)} /> })),
+            content: <SessionRow block={piece.block}><BlockItem piece={piece} date={today} timezone={timezone} onOpen={() => edit(piece.block)} className="min-w-0 flex-1" /></SessionRow> })),
           ...fixed!.map((item) => ({ key: item.key, startAt: item.startAt, endAt: item.endAt!, color: toneOf(item),
             content: <Link href={item.subjectId ? `/subjects/${item.subjectId}` : "/calendar"} className="flex rounded-xl p-2 hover:bg-(--flat-chip)"><AgendaItem item={item} subject={subjects.data?.find(({ id }) => id === item.subjectId)?.name} timezone={timezone} /></Link> })),
         ]} />

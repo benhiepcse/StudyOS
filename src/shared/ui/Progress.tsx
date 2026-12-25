@@ -26,9 +26,9 @@ export function Progress({ label, value, max = 100, valueText, color, className 
       </div>
       <div role="progressbar" aria-labelledby={id} aria-valuemin={0} aria-valuemax={max}
         aria-valuenow={value === undefined ? undefined : Math.min(Math.max(value, 0), max)} aria-valuetext={text}
-        className="h-2 overflow-hidden rounded-full bg-(--flat-trough)">
-        <div className={cn("h-full rounded-full bg-primary", value === undefined && "progress__sweep")}
-          style={value === undefined ? undefined : { width: `${share}%`, background: color }} />
+        className="recess h-2 overflow-hidden rounded-full bg-(--flat-trough)">
+        <div className={cn("bar h-full rounded-full bg-primary", value === undefined && "progress__sweep")}
+          style={value === undefined ? undefined : { width: `${share}%`, backgroundColor: color }} />
       </div>
     </div>
   );

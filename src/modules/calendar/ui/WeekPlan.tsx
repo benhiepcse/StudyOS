@@ -1,8 +1,10 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, CircleAlert, Plus } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
+import { useInsights } from "@/modules/insights/queries";
 import { messageOf } from "@/shared/http/problems";
 import { addDays, localParts, parseDate, showDate, WEEKDAY_NAMES, WEEKDAYS, weekdayOf } from "@/shared/time/local";
 import { useNow } from "@/shared/time/useNow";
@@ -45,6 +47,7 @@ export function WeekPlan() {
           <IconButton label="Tuần sau" onClick={() => go(addDays(first, 7))}><ChevronRight aria-hidden /></IconButton>
           {!current && <Button onClick={() => go(null)}>Tuần này</Button>}
           {blocks && <p className="ml-auto text-sm text-(--text-2)">Tổng <b className="font-semibold text-foreground">{showMinutes(days.reduce((sum, day) => sum + day.minutes, 0))}</b></p>}
+          {first <= today && <Studied date={first} />}
         </div>
       }>
         {!blocks && error ? (
@@ -64,7 +67,7 @@ export function WeekPlan() {
                     setDragged(null);
                     setOver(null);
                   }}
-                  className={cn("min-w-0 rounded-2xl lg:p-1.5", date === today && "md:bg-(--flat-trough)", dragged && over === i && dragged.from !== i && "outline-2 outline-(--ring)")}>
+                  className={cn("min-w-0 rounded-2xl lg:p-1.5", date === today && "today", dragged && over === i && dragged.from !== i && "outline-2 outline-(--ring)")}>
                   <div className="flex items-center justify-between">
                     <h2 id={`day-${date}`} className={cn("min-w-0 text-[15px] leading-5 font-bold", date === today && "text-(--glass-accent-ink)")}>
                       <span className="md:sr-only">{WEEKDAY_NAMES[weekdayOf(date)]}</span><span aria-hidden className="max-md:hidden">{WEEKDAYS[weekdayOf(date)]}</span>
@@ -97,5 +100,13 @@ export function WeekPlan() {
       </ScrollPanel>
       {form}
     </>
+  );
+}
+
+/** What was really studied in the week that is open. The plan is the point of this page, so it stays away until it is known. */
+function Studied({ date }: { date: string }) {
+  const { data } = useInsights("week", date, usePerson());
+  return data?.from === date && (
+    <p className="text-sm text-(--text-2)">Đã học <b className="font-semibold text-foreground">{showMinutes(data.studiedMin)}</b> · <Link href={`/insights?date=${date}`} className="font-semibold text-(--glass-accent-ink) underline underline-offset-4">Thống kê</Link></p>
   );
 }
