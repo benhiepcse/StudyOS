@@ -1,0 +1,36 @@
+/* Colours come from ../ui/tokens.css. */
+.spheres { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--sky); contain: strict; }
+.sphere {
+  position: absolute; left: var(--x); top: var(--y); width: var(--size); aspect-ratio: 1; margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border-radius: 50%;
+  /* Light from the top-left, a rim of light opposite it, and the shadow falls to the bottom right. */
+  box-shadow: inset calc(var(--size) * -.02) calc(var(--size) * -.025) calc(var(--size) * .06) var(--sphere-rim),
+    calc(var(--size) * .05) calc(var(--size) * .08) calc(var(--size) * .14) var(--sphere-shadow);
+}
+/* On a phone the title is as wide as the screen, so the sphere next to it moves down. */
+@media (max-width: 767.98px) { .sphere:last-child { top: 44%; } .sphere:nth-child(3) { top: 3%; } }
+.sphere--1 { background: var(--sphere-1); }
+.sphere--2 { background: var(--sphere-2); }
+.sphere--far { filter: blur(5px); opacity: .75; }
+.sphere--mid { filter: blur(1px); }
+/* Quiet: three spheres with depth, only at the corners, softened so that no edge is taken for a part of the page. */
+.spheres:not([data-vivid]) { background: var(--sky-quiet); }
+.spheres:not([data-vivid]) .sphere { filter: blur(calc(var(--size) * .012)); opacity: var(--sphere-quiet); }
+.spheres:not([data-vivid]) .sphere:is(.sphere--far, :nth-child(3)) { display: none; }
+.spheres:not([data-vivid]) .sphere:nth-child(4) { left: 103%; top: 98%; }
+.spheres:not([data-vivid]) .sphere:nth-child(5) { left: -3%; top: 104%; }
+.spheres:not([data-vivid]) .sphere:nth-child(6) { left: 97%; top: 2%; }
+
+/* Movement, only when it is chosen in Settings: the glass above has to be drawn again for every frame. The floating uses
+   `transform` and the lean towards the mouse `translate`, so both work at once; near spheres lean more than far ones. */
+:root[data-motion] .sphere { will-change: transform; animation: sphere-float calc(22s + var(--n) * 5s) ease-in-out calc(var(--n) * -7s) infinite alternate; }
+@keyframes sphere-float { from { transform: translate3d(-.6vmax, .9vmax, 0); } to { transform: translate3d(.7vmax, -1.1vmax, 0); } }
+:root[data-motion="rich"] .sphere { translate: calc(var(--mouse-x, 0) * var(--lean)) calc(var(--mouse-y, 0) * var(--lean)); transition: translate .6s ease-out; }
+.sphere--far { --lean: .4vmax; }
+.sphere--mid { --lean: .8vmax; }
+.sphere--near { --lean: 1.4vmax; }
+@media (prefers-reduced-motion: reduce) { :root .sphere { animation: none !important; translate: none !important; will-change: auto !important; } }
+
+/* light-dark() takes colours only, so the opacity follows the theme the way the dark: utilities do. */
+:root[data-theme="dark"] { --sphere-quiet: .54; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sphere-quiet: .54; } }

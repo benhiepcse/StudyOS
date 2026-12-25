@@ -1,0 +1,260 @@
+# Summary
+
+A modern, professional EdTech dashboard design with a dark navy sidebar and a light-gray workspace. It utilizes a grid-based layout to showcase KPI metrics with mini-sparklines, detailed analytics charts, and recent activity timelines. The aesthetic is clean and corporate yet dynamic, using vibrant accent colors (Indigo, Emerald, Rose, Amber) to categorize data.
+
+# Style
+
+The design follows a 'Soft Professional' aesthetic. It pairs the high-contrast dark sidebar (#0f172a) with a light background (#f8fafc). Typography is handled by 'Plus Jakarta Sans', utilizing extreme weight contrasts (from 400 to 800) to create clear hierarchy. Components feature large corner radii (up to 40px/2.5rem for main cards) and subtle, soft shadows to denote depth without clutter.
+
+## Spec
+
+### Visual Theme
+- **Primary Background**: #f8fafc
+- **Sidebar Background**: #0f172a
+- **Accent Colors**: 
+  - Primary: #4f46e5 (Indigo)
+  - Success: #10b981 (Emerald)
+  - Warning: #f59e0b (Amber)
+  - Danger: #f43f5e (Rose)
+  - Info: #3b82f6 (Blue)
+
+### Typography
+- **Primary Font**: 'Plus Jakarta Sans', sans-serif
+- **Secondary Font**: 'Inter', sans-serif for body text
+- **Headings**: Weight 800 (Extra Bold), tracking -0.02em
+- **KPI Numbers**: Weight 900 (Black), font-size 24px-32px
+- **Labels/Metadata**: Weight 700, font-size 10px-11px, uppercase, tracking 0.1em
+
+### Border & Elevation
+- **Border Radius**: 
+  - Dashboard Cards: 40px (2.5rem)
+  - Buttons/Small Cards: 16px (1rem)
+  - KPI Icons: 12px
+- **Borders**: 1px solid #f1f5f9 (for light cards), 1px solid #1e293b (for sidebar items)
+- **Shadows**: 
+  - Card Shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05)
+  - Sidebar Active Shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.4)
+
+### Animations
+- **Hover Transitions**: 300ms cubic-bezier(0.4, 0, 0.2, 1)
+- **Micro-interactions**: Subtle scale (1.02x) on card hover, color shifts on sidebar items.
+
+# Layout & Structure
+
+A fixed-width sidebar (280px) provides primary navigation, supporting a fluid main content area. The main content is structured into a greeting header, a 5-column KPI row, and a multi-span 12-column grid for complex charts and lists.
+
+## Sidebar Navigation
+
+Width: 280px. Background: #0f172a. Top section contains a logo (40x40px rounded-xl box) and brand title. Navigation is grouped under uppercase labels (e.g., 'GESTION', 'FINANCES'). Items use 13px font-size, text-slate-400, with a right-aligned chevron icon. Active state: Background #4f46e5, white text, 12px-16px shadow-indigo-900. Bottom section features a specialized 'Help' card (#1e293b with border) containing a support icon and description.
+
+## Sticky Header
+
+Height: 80px. Background: #ffffff. Border-bottom: #f1f5f9. Left side: Menu toggle button and a search bar (400px width, #f8fafc bg, rounded-2xl, leading search icon). Right side: Icon group (notifications with red dot badge, messages, dark mode toggle), language selector with flag icon, and profile component (Avatar + Name + Role).
+
+## KPI Grid
+
+Display in a 5-column grid. Each card is white, 24px padding, rounded-3xl. Elements: Icon in a colored background box (e.g., blue-50 for blue icons), label in 10px bold uppercase, value in 24px extra-bold, and a percentage change badge (emerald-50 bg for positive). Bottom of card features a simple SVG sparkline path colored to match the category.
+
+## Main Analytics Area
+
+12-column grid layout. Top row: (6-col) line chart for monthly trends with interactive nodes; (3-col) donut chart for distribution with custom legend; (3-col) list of top-performing items with avatars and star ratings. Bottom row: (4-col) vertical timeline for recent activity; (5-col) vertical bar chart for revenue with large currency total; (3-col) status summary with centered donut and percentage breakdown.
+
+## Bottom Utility Section
+
+A two-part grid. Left (8-col): A large promotional/tip banner with a gradient (#4f46e5 to #3730a3), 3rem radius, containing a glassmorphic floating element and a white primary CTA button. Right (4-col): An 'Actions Rapides' grid (2x2) of square cards with large centered icons and bold labels.
+
+# Special Components
+
+## Glassmorphism Promo Banner
+
+High-impact call-to-action banner with depth effects.
+
+Background: linear-gradient(135deg, #4f46e5, #3730a3). Border-radius: 48px. Internal padding: 48px. Right side features a floating 'glass' window using backdrop-filter: blur(12px) and white/10 opacity, tilted at 6 degrees. Typography inside: White, Extra Bold. CTA button: White background, #4f46e5 text, rounded-2xl, heavy shadow.
+
+## Interactive Donut Chart
+
+Custom SVG donut with centered metrics.
+
+Central hole size: 70%. Stroke-width: 4-6px. Colors: emerald-500, amber-500, etc. Center content: Large number (3xl) and small 'Total' label (10px uppercase). Legend below: Dot indicators, flex-between layout, font-size 11px, bold weights for values.
+
+## KPI Sparklines
+
+Minimalist trend lines for quick visual analysis.
+
+Implementation: SVG path with 'stroke-linecap: round' and 'stroke-linejoin: round'. Stroke-width: 2px. Fill: none. Height: 40px. The path should smoothly interpolate between 7-10 data points across the card width.
+
+# Style
+
+The design follows a 'Soft Professional' aesthetic. It pairs the high-contrast dark sidebar (#0f172a) with a light background (#f8fafc). Typography is handled by 'Plus Jakarta Sans', utilizing extreme weight contrasts (from 400 to 800) to create clear hierarchy. Components feature large corner radii (up to 40px/2.5rem for main cards) and subtle, soft shadows to denote depth without clutter.
+
+## Spec
+
+### Visual Theme
+- **Primary Background**: #f8fafc
+- **Sidebar Background**: #0f172a
+- **Accent Colors**: 
+  - Primary: #4f46e5 (Indigo)
+  - Success: #10b981 (Emerald)
+  - Warning: #f59e0b (Amber)
+  - Danger: #f43f5e (Rose)
+  - Info: #3b82f6 (Blue)
+
+### Typography
+- **Primary Font**: 'Plus Jakarta Sans', sans-serif
+- **Secondary Font**: 'Inter', sans-serif for body text
+- **Headings**: Weight 800 (Extra Bold), tracking -0.02em
+- **KPI Numbers**: Weight 900 (Black), font-size 24px-32px
+- **Labels/Metadata**: Weight 700, font-size 10px-11px, uppercase, tracking 0.1em
+
+### Border & Elevation
+- **Border Radius**: 
+  - Dashboard Cards: 40px (2.5rem)
+  - Buttons/Small Cards: 16px (1rem)
+  - KPI Icons: 12px
+- **Borders**: 1px solid #f1f5f9 (for light cards), 1px solid #1e293b (for sidebar items)
+- **Shadows**: 
+  - Card Shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05)
+  - Sidebar Active Shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.4)
+
+### Animations
+- **Hover Transitions**: 300ms cubic-bezier(0.4, 0, 0.2, 1)
+- **Micro-interactions**: Subtle scale (1.02x) on card hover, color shifts on sidebar items.
+
+# Layout & Structure
+
+A fixed-width sidebar (280px) provides primary navigation, supporting a fluid main content area. The main content is structured into a greeting header, a 5-column KPI row, and a multi-span 12-column grid for complex charts and lists.
+
+## Sidebar Navigation
+
+Width: 280px. Background: #0f172a. Top section contains a logo (40x40px rounded-xl box) and brand title. Navigation is grouped under uppercase labels (e.g., 'GESTION', 'FINANCES'). Items use 13px font-size, text-slate-400, with a right-aligned chevron icon. Active state: Background #4f46e5, white text, 12px-16px shadow-indigo-900. Bottom section features a specialized 'Help' card (#1e293b with border) containing a support icon and description.
+
+## Sticky Header
+
+Height: 80px. Background: #ffffff. Border-bottom: #f1f5f9. Left side: Menu toggle button and a search bar (400px width, #f8fafc bg, rounded-2xl, leading search icon). Right side: Icon group (notifications with red dot badge, messages, dark mode toggle), language selector with flag icon, and profile component (Avatar + Name + Role).
+
+## KPI Grid
+
+Display in a 5-column grid. Each card is white, 24px padding, rounded-3xl. Elements: Icon in a colored background box (e.g., blue-50 for blue icons), label in 10px bold uppercase, value in 24px extra-bold, and a percentage change badge (emerald-50 bg for positive). Bottom of card features a simple SVG sparkline path colored to match the category.
+
+## Main Analytics Area
+
+12-column grid layout. Top row: (6-col) line chart for monthly trends with interactive nodes; (3-col) donut chart for distribution with custom legend; (3-col) list of top-performing items with avatars and star ratings. Bottom row: (4-col) vertical timeline for recent activity; (5-col) vertical bar chart for revenue with large currency total; (3-col) status summary with centered donut and percentage breakdown.
+
+## Bottom Utility Section
+
+A two-part grid. Left (8-col): A large promotional/tip banner with a gradient (#4f46e5 to #3730a3), 3rem radius, containing a glassmorphic floating element and a white primary CTA button. Right (4-col): An 'Actions Rapides' grid (2x2) of square cards with large centered icons and bold labels.
+
+High-impact call-to-action banner with depth effects.
+Background: linear-gradient(135deg, #4f46e5, #3730a3). Border-radius: 48px. Internal padding: 48px. Right side features a floating 'glass' window using backdrop-filter: blur(12px) and white/10 opacity, tilted at 6 degrees. Typography inside: White, Extra Bold. CTA button: White background, #4f46e5 text, rounded-2xl, heavy shadow.
+
+Custom SVG donut with centered metrics.
+Central hole size: 70%. Stroke-width: 4-6px. Colors: emerald-500, amber-500, etc. Center content: Large number (3xl) and small 'Total' label (10px uppercase). Legend below: Dot indicators, flex-between layout, font-size 11px, bold weights for values.
+
+
+Minimalist trend lines for quick visual analysis.
+Implementation: SVG path with 'stroke-linecap: round' and 'stroke-linejoin: round'. Stroke-width: 2px. Fill: none. Height: 40px. The path should smoothly interpolate between 7-10 data points across the card width.
+
+
+# Summary
+
+A professional, data-centric dashboard with a clean sidebar-navigation layout, utilizing a high-contrast color scheme (White/Slate/Red) and modern sans-serif typography. It balances dense information with significant whitespace and clear visual hierarchy through the use of cards, status badges, and micro-interactions.
+
+# Style
+
+The style is 'Corporate Modern' with a focus on precision and reliability. It uses General Sans (700 weight) for headings and Satoshi (400-500 weight) for body text. The color palette centers on Slate-900 (#0F172A) for primary text, Slate-500 for secondary text, and Red-500 (#EF4444) for primary actions and branding. Success, Warning, and Info states use soft-background badges (e.g., Green-50 with Green-500 text). Visual depth is achieved via 1px Slate-200 borders rather than heavy shadows.
+
+## Spec
+
+Apply a modern SaaS aesthetic. Typography: Headers in 'General Sans' (bold), body in 'Satoshi'. Colors: Background #F8FAFC; Sidebar #FFFFFF; Text Primary #0F172A; Brand Primary #EF4444. Borders: 1px solid #E2E8F0. Border-radius: 16px (2xl) for cards, 12px (xl) for buttons/inputs. Animations: Use 'cubic-bezier(0.4, 0, 0.2, 1)' for hover transitions on all interactive elements. Include a pulse animation for status indicators. Icons: Lucide-style line icons, 20px size. Scrollbars: 6px width, Slate-300 thumb with 10px radius.
+
+# Layout & Structure
+
+Fixed-sidebar layout with a fluid main content area. Content is structured in a high-density grid: a top header, followed by a 4-column stats row, and a two-column main body (2/3 width for primary tracking, 1/3 width for secondary info widgets).
+
+## Sidebar Navigation
+
+Fixed 256px width sidebar. White background with a 1px border-right (#E2E8F0). Top: Brand logo with Red-500 icon container. Middle: Navigation list with items having 10px padding and 8px gap; active state uses background #F1F5F9, text #EF4444, and a 4px right border. Bottom: User profile card with 40px circular avatar and name/role text.
+
+## Header Section
+
+Top-aligned flex row with 32px padding-bottom. Left: H1 'General Sans' (24px) with sub-text (14px Slate-500). Right: Status pill (Green-50 background, pulsating Green-500 dot), notification bell with red dot, and a 'Help Center' button in Slate-900.
+
+## Statistics Grid
+
+4-column responsive grid with 24px gaps. Each card: White background, 1px border, 24px padding. Top-left: Colored icon square (40px, 10% opacity background of icon color). Top-right: Percentage badge (e.g., +12.5% in Green-50). Bottom: Label in 14px Slate-500 and value in 24px Slate-900 Bold.
+
+## Main Activity Area (2/3 Width)
+
+Vertical stack of sections. Top section: 'Live Orders' list with a 'View All' link. Each list item has 24px padding, hover effect #F8FAFC, and includes an ID badge, item description, price, and action buttons (e.g., 'Accept' in Red-500). Bottom section: 'Sales Overview' bar chart with custom-height bars using Red gradients, 100% width, and 12px gap between bars.
+
+## Secondary Widgets (1/3 Width)
+
+Stack of 3 distinct cards. 1. Reviews: Italicized text in 12px Satoshi, 5-star yellow icon rating. 2. Promotions: High-contrast Dark Card (#0F172A) with white text and an 'Active' green pill. 3. Account Status: Vertical list of status items with circular icons and sub-labels.
+
+# Special Components
+
+## Status Pulse Badge
+
+A live-status indicator used for system health or online presence.
+
+Container: bg-green-50, border-green-100, text-green-700, px-3, py-1.5, rounded-full. Inner Dot: w-2, h-2, bg-green-500, animate-pulse.
+
+## Dark Action Card
+
+A high-attention card for promotions or critical updates.
+
+Background: #0F172A (Slate-900). Padding: 24px. Border-radius: 16px. Children: Primary text in White, sub-text in Slate-400. Includes a transparent-white button (border: 1px solid rgba(255,255,255,0.2)) that turns white on hover.
+
+## Interactive Progress Bar Chart
+
+A custom CSS-based bar chart using rounded-top columns.
+
+Container: h-64, flex items-end, justify-between. Bar: w-full, bg-slate-50, rounded-t-lg. Inner-fill: Absolute bottom-0, bg-red-500 (varying heights), transition-all duration-300, hover:scale-y-105.
+
+# Special Notes
+
+MUST: Use specific brand color #EF4444 for all primary highlights. MUST: Ensure cards have exactly 16px corner radius. MUST NOT: Use heavy drop shadows; rely on 1px #E2E8F0 borders for card definition. MUST: Include 'General Sans' for a premium editorial look on headers.
+
+# Style
+
+The style is 'Corporate Modern' with a focus on precision and reliability. It uses General Sans (700 weight) for headings and Satoshi (400-500 weight) for body text. The color palette centers on Slate-900 (#0F172A) for primary text, Slate-500 for secondary text, and Red-500 (#EF4444) for primary actions and branding. Success, Warning, and Info states use soft-background badges (e.g., Green-50 with Green-500 text). Visual depth is achieved via 1px Slate-200 borders rather than heavy shadows.
+
+## Spec
+
+Apply a modern SaaS aesthetic. Typography: Headers in 'General Sans' (bold), body in 'Satoshi'. Colors: Background #F8FAFC; Sidebar #FFFFFF; Text Primary #0F172A; Brand Primary #EF4444. Borders: 1px solid #E2E8F0. Border-radius: 16px (2xl) for cards, 12px (xl) for buttons/inputs. Animations: Use 'cubic-bezier(0.4, 0, 0.2, 1)' for hover transitions on all interactive elements. Include a pulse animation for status indicators. Icons: Lucide-style line icons, 20px size. Scrollbars: 6px width, Slate-300 thumb with 10px radius.
+
+# Layout & Structure
+
+Fixed-sidebar layout with a fluid main content area. Content is structured in a high-density grid: a top header, followed by a 4-column stats row, and a two-column main body (2/3 width for primary tracking, 1/3 width for secondary info widgets).
+
+## Sidebar Navigation
+
+Fixed 256px width sidebar. White background with a 1px border-right (#E2E8F0). Top: Brand logo with Red-500 icon container. Middle: Navigation list with items having 10px padding and 8px gap; active state uses background #F1F5F9, text #EF4444, and a 4px right border. Bottom: User profile card with 40px circular avatar and name/role text.
+
+## Header Section
+
+Top-aligned flex row with 32px padding-bottom. Left: H1 'General Sans' (24px) with sub-text (14px Slate-500). Right: Status pill (Green-50 background, pulsating Green-500 dot), notification bell with red dot, and a 'Help Center' button in Slate-900.
+
+## Statistics Grid
+
+4-column responsive grid with 24px gaps. Each card: White background, 1px border, 24px padding. Top-left: Colored icon square (40px, 10% opacity background of icon color). Top-right: Percentage badge (e.g., +12.5% in Green-50). Bottom: Label in 14px Slate-500 and value in 24px Slate-900 Bold.
+
+## Main Activity Area (2/3 Width)
+
+Vertical stack of sections. Top section: 'Live Orders' list with a 'View All' link. Each list item has 24px padding, hover effect #F8FAFC, and includes an ID badge, item description, price, and action buttons (e.g., 'Accept' in Red-500). Bottom section: 'Sales Overview' bar chart with custom-height bars using Red gradients, 100% width, and 12px gap between bars.
+
+## Secondary Widgets (1/3 Width)
+
+Stack of 3 distinct cards. 1. Reviews: Italicized text in 12px Satoshi, 5-star yellow icon rating. 2. Promotions: High-contrast Dark Card (#0F172A) with white text and an 'Active' green pill. 3. Account Status: Vertical list of status items with circular icons and sub-labels.
+
+A live-status indicator used for system health or online presence.
+
+Container: bg-green-50, border-green-100, text-green-700, px-3, py-1.5, rounded-full. Inner Dot: w-2, h-2, bg-green-500, animate-pulse.
+
+A high-attention card for promotions or critical updates.
+
+Background: #0F172A (Slate-900). Padding: 24px. Border-radius: 16px. Children: Primary text in White, sub-text in Slate-400. Includes a transparent-white button (border: 1px solid rgba(255,255,255,0.2)) that turns white on hover.
+
+A custom CSS-based bar chart using rounded-top columns.
+
+Container: h-64, flex items-end, justify-between. Bar: w-full, bg-slate-50, rounded-t-lg. Inner-fill: Absolute bottom-0, bg-red-500 (varying heights), transition-all duration-300, hover:scale-y-105.

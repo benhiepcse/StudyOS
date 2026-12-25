@@ -1,0 +1,85 @@
+/* Colours come from ../ui/tokens.css, which the root layout loads. */
+
+/* The host paints nothing: whatever it paints is what the optic would refract instead of the page.
+   In a layer, so Tailwind's utilities (display, position, padding...) win over these defaults. */
+@layer components {
+  .glass {
+    position: relative; isolation: isolate; display: block; border: 0; border-radius: var(--radius);
+    background: transparent; color: var(--glass-ink); font: inherit; appearance: none;
+    box-shadow: 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+  }
+}
+
+/* --glass-amount scales every fill: 0.5 and 2 are the clear and tinted ends. The spheres are bright, so at the clear end
+   the glass keeps most of its fill, or white text on it is lost. */
+.glass { --fill: var(--glass-fill); --fill-scale: clamp(.92, var(--glass-amount, 1), 1.3); --blur-fallback: 14px; }
+.glass--clear, .glass--interactive { --fill: var(--glass-fill-lens); --blur-fallback: 6px; }
+.glass--frosted { --fill: var(--glass-fill-frost); --blur-fallback: 24px; }
+.glass--dense { --fill: var(--glass-fill-dense); --blur-fallback: 24px; }
+/* Overlays keep most of their fill at the clear end: what they cover is not known, and their text has to stay readable. */
+.glass--elevated { --fill: var(--glass-fill-elevated); --fill-scale: clamp(.86, var(--glass-amount, 1), 1.25); --blur-fallback: 24px; }
+/* The colour stops at 140 %: any stronger and secondary text on it drops under 4.5:1. */
+.glass--tinted { --fill: var(--glass-fill-tint); --fill-scale: clamp(0, var(--glass-amount, 1) * var(--glass-tint, 1), 1.4); }
+
+/* A disabled button: a flat trough without optics. */
+.glass[data-flat] { background: var(--flat-trough); box-shadow: none; }
+.glass[data-flat] > :is(.glass__optic, .glass__glow, .glass__rim) { display: none; }
+
+/* The optics lie behind the children, which stay flat and are laid out by the host. */
+.glass__optic, .glass__glow, .glass__rim { position: absolute; inset: 0; z-index: -1; border-radius: inherit; }
+/* --glass-filter is url(#id) where the bend works; elsewhere the blur is the frost fallback. */
+.glass__optic {
+  --frost: blur(calc(var(--blur-fallback) * var(--glass-blur, 1))) saturate(1.5);
+  background: rgb(from var(--fill) r g b / calc(alpha * var(--fill-scale)));
+  -webkit-backdrop-filter: var(--glass-filter, var(--frost));
+  backdrop-filter: var(--glass-filter, var(--frost));
+}
+.glass-frost-only .glass__optic { background: rgb(from var(--fill) r g b / calc(alpha * var(--fill-scale) + .04)); }
+/* --glass-light-x and -y point from the lit edge inwards. */
+.glass__glow, .glass__rim { --x: var(--glass-light-x); --y: var(--glass-light-y); pointer-events: none; }
+.glass__glow {
+  box-shadow: inset calc(2px * var(--x)) calc(3px * var(--y)) 8px -4px var(--glass-glow-key),
+              inset calc(-2px * var(--x)) calc(-3px * var(--y)) 8px -4px var(--glass-glow-counter);
+}
+.glass__rim {
+  /* The lean, -1..1 × --glass-light-lean, widens the light on the side of the pointer and narrows it on the other. */
+  --rim: var(--glass-rim-width); --lean-x: 0; --lean-y: 0;
+  box-shadow: inset calc(var(--rim) * (var(--x) - var(--lean-x))) calc(var(--rim) * (var(--y) - var(--lean-y))) 0 -.5px var(--glass-rim-key),
+              inset calc(var(--rim) * -1 * (var(--x) + var(--lean-x))) calc(var(--rim) * -1 * (var(--y) + var(--lean-y))) 0 -.5px var(--glass-rim-counter),
+              inset 0 0 0 .5px var(--glass-rim-side);
+}
+.glass__content { position: relative; display: block; }
+
+/* A squircle needs a larger corner box than a circular corner to look equally round, so it has its own radius. */
+.glass--squircle { --radius: var(--radius-round); }
+@supports (corner-shape: squircle) {
+  .glass--squircle { --radius: var(--radius-squircle); }
+  .glass--squircle, .glass--squircle > :is(.glass__optic, .glass__glow, .glass__rim) { corner-shape: squircle; }
+}
+
+@media (hover: hover) {
+  .glass--press:hover > .glass__rim { --rim: var(--glass-rim-hover); }
+}
+/* pointer.ts writes where the pointer is, -1..1 from the middle of the body. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .glass--press:hover > .glass__rim {
+    --lean-x: calc(var(--glass-light-lean) * var(--pointer-x, 0)); --lean-y: calc(var(--glass-light-lean) * var(--pointer-y, 0));
+  }
+}
+/* Press: the glass gets thicker (a wider rim, and 15 % more bend by pointer.ts) and swells. `scale`, not `transform`, so a body can still be moved.
+   A press on a control inside the body is that control's, not the body's. */
+.glass--press { transition: scale var(--time-press) var(--spring-press); }
+.glass--press > .glass__rim { transition: box-shadow var(--time-fade); }
+.glass--press:active:not(:disabled, [aria-disabled="true"]):not(:has(:is(a, button, input, select, textarea, label, [role], [tabindex]):active)) { scale: var(--press, var(--glass-press-scale)); }
+.glass--press:active:not(:disabled, [aria-disabled="true"]):not(:has(:is(a, button, input, select, textarea, label, [role], [tabindex]):active)) > .glass__rim { --rim: var(--glass-rim-press); }
+@media (prefers-reduced-motion: reduce) {
+  .glass--press, .glass--press > .glass__rim { transition: none; }
+  .glass--press:active:not(:disabled, [aria-disabled="true"]):not(:has(:is(a, button, input, select, textarea, label, [role], [tabindex]):active)) { scale: none; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root .glass > .glass__optic { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-solid); }
+}
+@media (prefers-contrast: more) {
+  :root .glass { box-shadow: 0 0 0 1px var(--glass-edge-contrast), var(--glass-shadow); }
+}

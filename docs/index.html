@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyOS: quản lý việc học</title>
+<meta name="description" content="StudyOS gom môn học, thời khóa biểu, việc cần làm, điểm và việc nhóm vào một nơi. Đang phát triển.">
+<link rel="icon" href="gioi-thieu/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#F8F9FD, #111326); --soft: light-dark(#EFE9FF, #1D2035); --ink: light-dark(#172039, #F8FAFC); --ink-2: light-dark(#3D4963, #D3D6E6); --main: light-dark(#6C3CFF, #A78BFA); --on: light-dark(#FFFFFF, #111326); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 Inter, system-ui, sans-serif; overflow-x: clip; }
+h1, h2 { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; line-height: 1.15; margin: 0; text-wrap: balance; letter-spacing: -.02em; }
+h1 { font-size: clamp(34px, 5.4vw, 60px); font-weight: 800; max-width: 17ch; }
+h2 { font-size: clamp(25px, 3vw, 36px); }
+p { margin: 14px 0 0; max-width: 60ch; color: var(--ink-2); }
+a { color: var(--main); }
+:focus-visible { outline: 2px solid var(--main); outline-offset: 3px; }
+.band { padding: clamp(36px, 6vw, 84px) max(5vw, 16px, calc((100vw - 1180px) / 2)); }
+.soft { background: var(--soft); }
+header { display: flex; align-items: center; gap: 10px; font-weight: 600; margin-bottom: clamp(28px, 5vw, 56px); }
+header a { margin-left: auto; padding: 10px 0; }
+header img { width: 36px; }
+.shot { display: block; width: 100%; height: auto; border-radius: 18px; box-shadow: 0 0 0 1px light-dark(#17203918, #FFFFFF1F), 0 24px 60px light-dark(#17203924, #0008); }
+.go { display: inline-block; margin-top: 24px; padding: 13px 22px; border-radius: 99px; background: var(--main); color: var(--on); font-weight: 600; text-decoration: none; }
+.hero { margin-top: clamp(32px, 5vw, 60px); }
+.row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(24px, 5vw, 72px); align-items: center; }
+.row.back { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.row.back > div { order: 1; }
+ul { margin: 22px 0 0; padding-left: 1.2em; color: var(--ink-2); columns: 2; column-gap: 48px; }
+li { break-inside: avoid; margin-bottom: 8px; }
+@media (max-width: 760px) { .row, .row.back { grid-template-columns: minmax(0, 1fr); } .row.back > div { order: 0; } ul { columns: 1; } }
+</style>
+</head>
+<body>
+<main>
+<section class="band">
+  <header><img src="gioi-thieu/icon.png" alt=""> StudyOS <a href="https://github.com/benhiepcse/StudyOS">Mã nguồn trên GitHub</a></header>
+  <h1>Việc học và việc nhóm, trong một nơi</h1>
+  <p>StudyOS gom môn học, thời khóa biểu, việc cần làm, lịch thi, điểm và đồ án nhóm lại, để bạn mở một trang là biết hôm nay cần làm gì.</p>
+  <p><strong>App đang được phát triển</strong> và hiện chỉ chạy trên máy cá nhân. Đây là trang giới thiệu, chưa phải nơi đăng nhập để dùng.</p>
+  <a class="go" href="https://github.com/benhiepcse/StudyOS#chạy-trên-máy">Cách chạy trên máy</a>
+  <picture><source srcset="gioi-thieu/nhom-dark.webp" media="(prefers-color-scheme: dark)"><img class="shot hero" src="gioi-thieu/nhom-light.webp" width="1440" height="900" alt="Trang tổng quan của một nhóm: tiến độ Sprint, phần việc của từng người, mốc và hoạt động gần đây"></picture>
+</section>
+<section class="band soft"><div class="row">
+  <div><h2>Cả nhóm nhìn chung một bảng</h2><p>Task đi từ Cần làm tới Xong. Mỗi thẻ cho biết ai nhận, hạn nào, việc gì đang bị chặn. Mọi thành viên có quyền ngang nhau, việc lớn thì cùng bỏ phiếu.</p></div>
+  <picture><source srcset="gioi-thieu/board-dark.webp" media="(prefers-color-scheme: dark)"><img class="shot" loading="lazy" src="gioi-thieu/board-light.webp" width="1440" height="900" alt="Bảng task của nhóm với bốn cột: Cần làm, Đang làm, Chờ xem lại, Xong"></picture>
+</div></section>
+<section class="band"><div class="row back">
+  <div><h2>Mục tiêu đi cùng việc thật</h2><p>Gắn mục tiêu với task hoặc cả môn học. Tiến độ tự tính từ những gì bạn đã làm xong.</p></div>
+  <picture><source srcset="gioi-thieu/muc-tieu-dark.webp" media="(prefers-color-scheme: dark)"><img class="shot" loading="lazy" src="gioi-thieu/muc-tieu-light.webp" width="1440" height="900" alt="Trang mục tiêu với tiến độ và danh sách task"></picture>
+</div></section>
+<section class="band soft"><div class="row">
+  <div><h2>Biết cần mấy điểm cuối kỳ</h2><p>Nhập các cột điểm và phần trăm, StudyOS tính phần còn lại cần bao nhiêu để đạt từng mức.</p></div>
+  <picture><source srcset="gioi-thieu/diem-dark.webp" media="(prefers-color-scheme: dark)"><img class="shot" loading="lazy" src="gioi-thieu/diem-light.webp" width="1440" height="900" alt="Bảng điểm một môn và phần dự đoán điểm cần đạt"></picture>
+</div></section>
+<section class="band">
+  <h2>Những phần đã có</h2>
+  <ul><li>Lịch chung cho buổi học, sự kiện và phiên làm việc</li><li>Thời khóa biểu lặp theo tuần, báo khi trùng giờ</li><li>Inbox ghi nhanh, rồi sắp vào môn sau</li><li>Lịch thi và đếm ngày còn lại</li><li>Nhóm làm đồ án, mời bằng mã, thông báo</li><li>Giao diện sáng và tối, dùng được trên điện thoại</li></ul>
+  <p>Tên người và dữ liệu trong ảnh là dữ liệu mẫu.</p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+/* The colours here are the test picture behind the icon, not interface colours. */
+.icon-demo {
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 24px 16px;
+  min-height: 300px; padding: 32px 12px; border-radius: var(--radius-card); isolation: isolate;
+}
+@media (max-width: 639px) { .icon-demo { gap: 24px 8px; padding-inline: 0; } }
+.icon-demo figure { display: grid; justify-items: center; align-content: center; gap: 16px; }
+.icon-demo button { display: block; border-radius: 22.5%; cursor: pointer; }
+.icon-demo figcaption { padding: 4px 12px; border-radius: 99px; background: var(--surface); color: var(--text); font-size: 14px; line-height: 20px; }
+/* An image cannot be light-dark(), so each theme has its own layer. */
+.icon-demo--scene { position: relative; }
+.icon-demo--scene::before, .icon-demo--scene::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: url(/scene-light.svg) center / cover;
+}
+.icon-demo--scene::after { background-image: url(/scene-dark.svg); display: none; }
+:root[data-theme="dark"] .icon-demo--scene::after { display: block; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .icon-demo--scene::after { display: block; } }
+.icon-demo--grid {
+  --line: light-dark(rgba(20,24,40,.28), rgba(255,255,255,.55));
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 32px 32px,
+    radial-gradient(60% 80% at 20% 20%, light-dark(#ffb3c1, #e0435e), transparent 60%),
+    radial-gradient(60% 80% at 80% 30%, light-dark(#a9bcff, #2b4de0), transparent 60%),
+    radial-gradient(60% 80% at 60% 100%, light-dark(#a6e8c8, #2fb57a), transparent 60%), light-dark(#f6f7fb, #10131f);
+}

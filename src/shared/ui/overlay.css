@@ -1,0 +1,57 @@
+/* Colours come from tokens.css. */
+
+/* The panel itself only scales. The fade is on its children: opacity on the panel would cut the glass off from the page
+   behind it, so it would show no blur until the fade ended. */
+.overlay { animation: overlay-in var(--time-open) var(--spring-open); }
+.overlay > * { animation: overlay-fade var(--time-fade) ease-out; }
+.overlay[data-state="closed"] { animation: overlay-out var(--time-exit) ease-in forwards; }
+.overlay[data-state="closed"] > * { animation: overlay-fade-out var(--time-exit) ease-in forwards; }
+@keyframes overlay-in { from { scale: var(--from, .92); box-shadow: none; } }
+@keyframes overlay-out { to { scale: var(--from, .92); box-shadow: none; } }
+@keyframes overlay-fade { from { opacity: 0; } }
+@keyframes overlay-fade-out { to { opacity: 0; } }
+@keyframes overlay-wait { to { visibility: visible; } }
+
+.overlay-dim {
+  position: fixed; inset: 0; z-index: var(--z-overlay); background: var(--glass-dim);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  animation: overlay-fade var(--time-quick) ease-out;
+}
+.overlay-dim[data-state="closed"] { animation: overlay-fade-out var(--time-exit) ease-in forwards; }
+
+/* A sheet on a phone: it comes up from the bottom edge and follows the finger. */
+@media (max-width: 767.98px) {
+  .sheet { animation: sheet-in var(--time-press) var(--ease-slide); }
+  .sheet[data-grabbed] { animation: none; }
+  .sheet[data-state="closed"] { animation: sheet-out var(--time-quick) ease-in forwards; }
+  /* Let go of: it goes on from where it is, and slows down. */
+  .sheet[data-grabbed][data-state="closed"] { animation: sheet-out var(--time-sheet-out, var(--time-quick)) var(--ease-thrown) forwards; }
+  .sheet > *, .sheet[data-state="closed"] > * { animation: none; }
+}
+@keyframes sheet-in { from { translate: 0 calc(100% + 16px); } }
+@keyframes sheet-out { to { translate: 0 calc(100% + 16px); } }
+
+/* The panel at the right edge. */
+.side-panel { animation: side-in var(--time-press) var(--ease-slide); }
+.side-panel[data-state="closed"] { animation: side-out var(--time-quick) ease-in forwards; }
+@keyframes side-in { from { translate: calc(100% + 24px) 0; } }
+@keyframes side-out { to { translate: calc(100% + 24px) 0; } }
+
+.toast { --from: .96; }
+.toast[data-state="open"] { animation: toast-in var(--time-open) var(--ease-slide); }
+.toast[data-swipe="move"] { translate: var(--radix-toast-swipe-move-x) 0; }
+.toast[data-swipe="cancel"] { translate: 0 0; transition: translate var(--time-quick) ease-out; }
+.toast[data-swipe="end"] { animation: toast-swipe var(--time-exit) ease-out forwards; }
+@keyframes toast-in { from { translate: 0 24px; scale: .96; box-shadow: none; } }
+@keyframes toast-swipe { from { translate: var(--radix-toast-swipe-end-x) 0; } to { translate: calc(100% + 32px) 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Nothing travels or grows, but it still fades. The panel itself only waits for that: see the top of this file. */
+  :root :is(.overlay, .side-panel, .toast) { animation: none; transition: none; }
+  :root :is(.overlay, .side-panel) > * { animation: overlay-fade var(--time-fade) ease-out; }
+  :root :is(.overlay, .side-panel)[data-state="closed"] { animation: overlay-wait var(--time-exit) forwards; }
+  :root :is(.overlay, .side-panel)[data-state="closed"] > * { animation: overlay-fade-out var(--time-exit) ease-in forwards; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .overlay-dim { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

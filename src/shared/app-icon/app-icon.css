@@ -1,0 +1,67 @@
+.app-icon { position: relative; display: inline-block; flex: none; }
+.app-icon > * { position: absolute; }
+.app-icon > .app-icon__base { inset: 0; }
+
+/* Colour background. The planner lines are part of the artwork: they are what the glass layers bend,
+   so the pitch puts one just inside each edge of the page layer. */
+.app-icon__base--colour {
+  --line: rgba(255,255,255,.42);
+  --pitch: calc(var(--icon) / 8);
+  border-radius: 22.5%;
+  background:
+    repeating-linear-gradient(var(--line) 0 1px, transparent 1px var(--pitch)),
+    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px var(--pitch)),
+    radial-gradient(70% 70% at 88% 6%, #ffb36b, transparent 70%),
+    radial-gradient(80% 80% at 6% 96%, #6a35ff, transparent 72%),
+    #2b6bff;
+  box-shadow: inset 1.5px 1.5px 0 -.5px rgba(255,255,255,.7), inset -1.5px -1.5px 0 -.5px rgba(255,255,255,.3),
+              0 0 0 1px var(--glass-edge), var(--glass-shadow);
+}
+@supports (corner-shape: squircle) {
+  .app-icon__base--colour { corner-shape: squircle; border-radius: 38.25%; }
+}
+.app-icon--dark .app-icon__base--colour {
+  --line: rgba(150,180,255,.26);
+  background:
+    repeating-linear-gradient(var(--line) 0 1px, transparent 1px var(--pitch)),
+    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px var(--pitch)),
+    radial-gradient(70% 70% at 88% 6%, #7a3f24, transparent 70%),
+    radial-gradient(80% 80% at 6% 96%, #33208a, transparent 72%),
+    #101a38;
+}
+
+/* Its layers go the whole way to the clear and the tinted end: they lie on artwork, not under text. */
+.app-icon > .glass { --fill-scale: var(--glass-amount, 1); }
+
+/* Layer fills. Shadows inside the icon stay small so the layers read as one object. */
+.app-icon > .app-icon__page, .app-icon > .app-icon__disc { box-shadow: 0 0 0 1px var(--glass-edge), 0 2px 8px rgba(0,0,0,.18); }
+.app-icon__page { --fill: rgba(255,255,255,.3); --blur-fallback: 6px; }
+.app-icon__disc { --fill: rgba(20,63,168,.62); --blur-fallback: 6px; color: #fff; }
+.app-icon--dark .app-icon__page { --fill: rgba(255,255,255,.14); }
+.app-icon--dark .app-icon__disc { --fill: rgba(43,107,255,.5); }
+
+/* Clear and tinted follow the app theme. */
+.app-icon--clear .app-icon__base { --fill: light-dark(rgba(255,255,255,.06), rgba(18,18,24,.14)); --blur-fallback: 6px; }
+.app-icon--clear .app-icon__page { --fill: light-dark(rgba(255,255,255,.22), rgba(255,255,255,.1)); }
+.app-icon--clear .app-icon__disc { --fill: light-dark(rgba(255,255,255,.55), rgba(18,18,24,.55)); color: light-dark(#1d1d1f, #fff); }
+
+.app-icon--tinted .app-icon__base { --fill: light-dark(rgba(43,107,255,.32), rgba(76,130,255,.36)); --blur-fallback: 14px; }
+.app-icon--tinted .app-icon__page { --fill: light-dark(rgba(255,255,255,.26), rgba(255,255,255,.1)); }
+.app-icon--tinted .app-icon__disc { --fill: light-dark(rgba(225,234,255,.6), rgba(14,28,70,.6)); color: light-dark(#143fa8, #c4d7ff); }
+
+/* The disc carries the check, so at the clear end its fill stops at 80 %: any lower and the check drops under 3:1.
+   At the tinted end it stops at 140 %, or the disc turns opaque and loses its bend. */
+.app-icon__disc > .glass__optic { background: rgb(from var(--fill) r g b / calc(alpha * clamp(.8, var(--glass-amount, 1), 1.4))); }
+
+/* Inside a button or link the whole icon grows on press. */
+:is(a, button) > .app-icon { transition: transform var(--time-press) var(--spring-press); }
+:is(a, button):active > .app-icon { transform: scale(var(--glass-press-scale)); }
+
+/* Solid layers keep their own colours, so page, disc and check stay distinct. */
+@media (prefers-reduced-transparency: reduce) {
+  .app-icon__page { --glass-solid: #dfe7fb; }
+  .app-icon__disc { --glass-solid: #143fa8; color: #fff !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(a, button) > .app-icon { transition: none; }
+}

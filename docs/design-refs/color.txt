@@ -1,0 +1,80 @@
+/* Todo List UI */
+:root {
+  --canvas: #F8F9FD;
+  --surface: #FFFFFF;
+  --navy-ink: #0F1530;
+  --label-gray: #8A8FA3;
+  --lavender-line: #E3E6F4;
+  --primary-purple: #6C3CFF;
+  --purple-tint: #EFE9FF;
+  --priority-high: #FF3B4E;
+  --priority-medium: #FDB821;
+  --priority-low: #19C85A;
+  --status-blue: #3D8BFD;
+  --status-mint: #12B886;
+}
+
+# STUDYOS COLOR SYSTEM
+
+Use Soft Productivity as the main visual identity.
+
+Primary reference:
+https://uidesignprompts.com/prompts/todo-list-ui
+
+Dashboard reference:
+https://uidesignprompts.com/prompts/admin-dashboard-ui
+
+## Core Colors
+
+Primary: #6C3CFF
+Background: #F8F9FD
+Surface: #FFFFFF
+Text Primary: #0F1530
+Text Secondary: #64748B
+Border: #E3E6F4
+Primary Tint: #EFE9FF
+
+## Semantic Colors
+
+Overdue: #FF3B4E
+Warning: #FDB821
+Low Priority: #19C85A
+In Progress: #3D8BFD
+Completed: #12B886
+
+## Module Colors
+
+Dashboard: #6C3CFF
+Courses: #3D8BFD
+Tasks: #D97706
+Calendar: #0891B2
+Focus Timer: #DB2777
+Team Hub: #9333EA
+Analytics: #059669
+Documents: #475569
+AI Scheduling: #4F46E5
+Grades: #0D9488
+Goals: #EA580C
+Exams: #DC2626
+
+## Dark Mode
+
+Background: #111326
+Surface: #1D2035
+Border: #34384F
+Text Primary: #F8FAFC
+Text Secondary: #A1A6BF
+Primary: #A78BFA
+
+## Design Rules
+
+- Define all colors using centralized semantic CSS variables.
+- Use shadcn/ui theme tokens.
+- Maintain consistent module colors across all screens.
+- Use soft tinted backgrounds for module cards.
+- Avoid excessive gradients and decorative effects.
+- Preserve semantic status colors.
+- Never rely on color alone to communicate status.
+- Verify WCAG 2.2 AA contrast for text and controls.
+- Adapt all colors properly for Light and Dark Mode.
+- Implement an original, professional StudyOS interface.

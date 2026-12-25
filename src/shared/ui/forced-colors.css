@@ -1,0 +1,36 @@
+/* Windows high contrast. The browser replaces every colour and drops shadows, which here are the edge of the glass and the
+   difference between on and off. This file puts both back in the user's own system colours, the only colours outside
+   tokens.css. The focus ring is an outline, so the edges are borders. */
+@media (forced-colors: active) {
+  .spheres { display: none; }
+
+  /* Glass is a plain surface with a line around it: cards, buttons, menus, dialogs, toasts. */
+  :root .glass > .glass__optic { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root .glass, :root .glass > .glass__rim { box-shadow: none; }
+  :root .glass > .glass__glow { display: none; }
+  .glass > .glass__rim, .flat-button::after { border: 1px solid CanvasText; }
+  .flat-button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+  :root .glass[data-flat] > .glass__rim { display: block; border-color: GrayText; }
+  .flat-button:disabled::after { border-color: GrayText; }
+  .control-edge::after { display: block; }
+
+  /* Chosen. Without the browser's colours the ring needs one of these too. */
+  [role="switch"][aria-checked="true"], [role="checkbox"]:not([aria-checked="false"]), [role="radio"][aria-checked="true"],
+  [role="grid"] [aria-selected="true"] > button, .flat-button[aria-pressed="true"], .glass[aria-pressed="true"] {
+    forced-color-adjust: none; color: HighlightText; outline-color: CanvasText;
+  }
+  [role="switch"][aria-checked="true"], [role="checkbox"]:not([aria-checked="false"]), [role="radio"][aria-checked="true"],
+  [role="grid"] [aria-selected="true"] > button, .flat-button[aria-pressed="true"],
+  [role="progressbar"] > * { background: Highlight; }
+  :root .glass:is(.segmented__lens, [aria-pressed="true"]) > .glass__optic { background: Highlight; forced-color-adjust: none; }
+  .switch__knob > :not(.glass) { background: ButtonText; forced-color-adjust: none; }
+  [aria-checked="true"] > .switch__knob > :not(.glass) { background: HighlightText; }
+  [role="progressbar"] { border: 1px solid CanvasText; }
+  [role="progressbar"] > * { forced-color-adjust: none; }
+
+  /* The row under the mouse or the arrow keys, and the open screen in the top bar and the tab bar. */
+  :is([role^="menuitem"], [role="option"])[data-highlighted] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  :root { --nav-pill: Highlight; --on-nav-pill: HighlightText; }
+  .top-bar__item, .tab-bar__item { outline-color: CanvasText; }
+  .scroll-edge { display: none; }
+}

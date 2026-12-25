@@ -1,0 +1,77 @@
+/* Lucian UX/UI Prompt #062 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#062 */
+/* Structure, shapes and timings of #062 on StudyOS glass. Colours and curves come from tokens.css. */
+.auth-card { width: min(340px, 100%); }
+.auth-card.shake { animation: auth-no .5s cubic-bezier(.36, .07, .19, .97); }
+@keyframes auth-no {
+  15% { transform: translateX(-9px) rotate(-.6deg); } 30% { transform: translateX(8px) rotate(.5deg); }
+  45% { transform: translateX(-6px); } 60% { transform: translateX(4px); } 75% { transform: translateX(-2px); }
+}
+
+/* Both panes share one cell, so the card is as high as the longer one. The clip is inside the glass, whose edge line lies
+   outside it. */
+.auth-card__panes { display: grid; min-height: 480px; overflow: clip; border-radius: 30px; }
+.auth-pane {
+  grid-area: 1 / 1; min-width: 0; padding: 30px 26px 26px; display: flex; flex-direction: column;
+  transition: transform .6s var(--ease-card), opacity .4s, visibility 0s;
+}
+.auth-pane h1 { margin: 18px 0 4px; font: 800 24px/1.25 var(--font-title); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.auth-intro { margin-bottom: 22px; font-size: 13.5px; line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+.auth-logo { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: var(--on-module); background: var(--logo-gradient); box-shadow: var(--logo-shadow); }
+.auth-logo svg { width: 26px; height: 26px; }
+.auth-logo svg, .auth-go svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The boxes of #062 are taller and squarer than the usual field. */
+.auth-pane--form .control-edge { height: 52px; border-radius: 15px; transition: box-shadow .25s, background-color .25s; }
+.auth-pane--form .control-edge > input { font-size: 16px; font-weight: 500; border-radius: inherit; }
+.auth-pane--form .control-edge:has(> input:focus-visible) { outline-offset: 0; box-shadow: 0 0 0 6px var(--focus-glow); }
+
+.auth-err { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .35s var(--ease-card), visibility 0s .35s; }
+.auth-err[data-shown] { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.auth-err > div { min-height: 0; overflow: hidden; font-size: 13px; line-height: 1.45; font-weight: 600; color: var(--glass-danger-ink); }
+.auth-err p { padding-top: 7px; }
+.auth-row { display: flex; justify-content: flex-end; margin: 2px 0 14px; }
+.auth-link { display: inline-flex; align-items: center; min-height: 32px; border-radius: 4px; font-size: 13px; font-weight: 700; color: var(--glass-accent-ink); }
+.auth-link:hover { text-decoration: underline; }
+@media (pointer: coarse) { .auth-link { min-height: 44px; } }
+.auth-note { font-size: 13px; line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+
+.auth-go {
+  position: relative; align-self: center; flex: none; width: 100%; height: 54px; margin-top: auto; border-radius: 17px; overflow: hidden;
+  background: var(--primary); color: var(--primary-foreground); font-size: 15.5px; font-weight: 700;
+  transition: width .45s var(--spring-card), border-radius .45s var(--spring-card), background-color .4s, transform .3s var(--spring-card);
+}
+.auth-go:active { transform: scale(.97); }
+.auth-go span { transition: opacity .2s; }
+.auth-go i {
+  position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+  border: 2.5px solid currentColor; border-right-color: transparent; opacity: 0; animation: auth-spin .7s linear infinite paused;
+}
+.auth-go svg { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+.auth-go svg path { stroke-dasharray: 26; stroke-dashoffset: 26; transition: stroke-dashoffset .4s var(--ease-card) .1s; }
+.auth-go:is([data-phase="busy"], [data-phase="ok"]) { width: 54px; border-radius: 27px; }
+.auth-go:is([data-phase="busy"], [data-phase="ok"]) span { opacity: 0; }
+.auth-go[data-phase="busy"] i { opacity: 1; animation-play-state: running; }
+.auth-go[data-phase="ok"] { background: var(--success); }
+.auth-go[data-phase="ok"] svg path { stroke-dashoffset: 0; }
+@keyframes auth-spin { to { transform: rotate(360deg); } }
+
+/* Out of sight also means out of reach for screen readers, once it has slid away. */
+.auth-pane--after { transform: translateX(100%); opacity: 0; visibility: hidden; align-items: center; justify-content: center; text-align: center; }
+.auth-card[data-in] .auth-pane--form { transform: translateX(-30%); opacity: 0; visibility: hidden; transition-delay: 0s, 0s, .6s; }
+.auth-card[data-in] .auth-pane--after { transform: none; opacity: 1; visibility: visible; }
+.auth-badge {
+  display: grid; place-items: center; width: 88px; height: 88px; flex: none; border-radius: 50%; color: var(--on-module); background: var(--avatar-gradient);
+  font: 800 36px/1 var(--font-title); box-shadow: 0 0 0 6px var(--surface), 0 0 0 8px var(--st-completed);
+}
+.auth-badge svg { width: 36px; height: 36px; }
+.auth-pane--after .auth-intro { margin-bottom: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card.shake, .auth-go i { animation: none; }
+  .auth-card :is(.auth-pane, .control-edge, .auth-err, .auth-go, .auth-go span, .auth-go svg path) { transition: none; }
+  .auth-go:active { transform: none; }
+}
+@media (forced-colors: active) {
+  .auth-badge, .auth-logo { border: 1px solid CanvasText; }
+  .auth-go i { border-color: ButtonText ButtonText ButtonText Canvas; }
+}

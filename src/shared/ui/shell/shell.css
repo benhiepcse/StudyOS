@@ -1,0 +1,132 @@
+/* The frame of the app: the bar at the top, the tab bar of a phone and the soft bands behind them.
+   Colours, curves and layers come from tokens.css. */
+
+/* --shell-top and --shell-bottom are what is above and below a ScrollPanel that fills the screen: the bar, the title of the
+   page and the space around them. */
+.shell {
+  --edge: 24px; --bar-top: calc(12px + env(safe-area-inset-top));
+  --shell-top: calc(var(--bar-top) + 60px + 22px + 44px + 16px); --shell-bottom: 24px;
+  min-height: 100dvh; padding-top: var(--bar-top); overflow-x: clip;
+}
+/* What gets the focus is not left under the bars. */
+:root:has(> body > .shell) { scroll-padding: 88px 0 24px; }
+@media (max-width: 767.98px) {
+  .shell { --edge: 16px; --shell-top: calc(var(--bar-top) + 60px + 16px + 32px + 12px); --shell-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  :root:has(> body > .shell) { --toast-lift: calc(88px + env(safe-area-inset-bottom)); scroll-padding-bottom: 92px; }
+}
+.shell__main {
+  max-width: 1480px; margin-inline: auto; padding-top: 22px; padding-bottom: var(--shell-bottom);
+  padding-left: max(var(--edge), env(safe-area-inset-left)); padding-right: max(var(--edge), env(safe-area-inset-right));
+}
+
+/* The bar at the top. */
+.top-bar {
+  position: sticky; z-index: var(--z-shell); top: var(--bar-top); max-width: 1480px; margin-inline: auto;
+  padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right));
+}
+.top-bar__body { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 8px 0 14px; }
+.top-bar__logo { display: flex; flex: none; align-items: center; gap: 9px; border-radius: 10px; font: 780 17px var(--font-title); letter-spacing: -.03em; }
+.top-bar__logo img { width: 34px; height: 34px; }
+.top-bar__nav { flex: 1; min-width: 0; margin-left: 10px; }
+/* Its own layer, so that a pill on its way lies under the names and over the glass. */
+.top-bar__nav > ul { position: relative; isolation: isolate; display: flex; }
+.top-bar__item {
+  position: relative; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 15px; border-radius: 999px;
+  font-size: 14.5px; font-weight: 600; white-space: nowrap; transition: color var(--time-quick);
+}
+.top-bar__item svg { width: 16px; height: 16px; }
+@media (hover: hover) { .top-bar__item:not([aria-current]):hover { color: var(--glass-accent-ink); } }
+.top-bar__tools { --flat-edge: transparent; display: flex; flex: none; align-items: center; gap: 6px; margin-left: auto; }
+
+/* The pill on the open screen, in both bars. */
+.nav-pill {
+  position: absolute; z-index: -1; inset: 0 auto 0 0; width: 100%; border-radius: 999px; pointer-events: none; forced-color-adjust: none;
+  background: var(--nav-pill); box-shadow: inset 1px 1.5px 0 -.5px rgb(from var(--on-nav-pill) r g b / .55);
+}
+a.top-bar__item[aria-current], .top-bar__item[data-holds="true"], .tab-bar__item[aria-current] { color: var(--on-nav-pill); forced-color-adjust: none; }
+
+/* "Thêm" has the pill only while the open screen has no place of its own. nav.ts has the same two widths. */
+.top-bar__item[data-holds="1180"] > .nav-pill, .top-bar__item[data-holds="900"] > .nav-pill { display: none; }
+@media (max-width: 1179.98px) {
+  .top-bar__item { padding-inline: 11px; }
+  [data-more="1180"] { display: none; }
+  .top-bar__item[data-holds="1180"] { color: var(--on-nav-pill); forced-color-adjust: none; }
+  .top-bar__item[data-holds="1180"] > .nav-pill { display: block; }
+}
+@media (max-width: 1023.98px) { .top-bar__logo > span { display: none; } }
+@media (max-width: 899.98px) {
+  [data-more="900"] { display: none; }
+  .top-bar__item[data-holds="900"] { color: var(--on-nav-pill); forced-color-adjust: none; }
+  .top-bar__item[data-holds="900"] > .nav-pill { display: block; }
+}
+@media (max-width: 767.98px) {
+  .top-bar { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .top-bar__body { padding-left: 12px; }
+  .top-bar__nav, .top-bar__tools .wide-only { display: none; }
+  .top-bar__tools { gap: 4px; }
+}
+/* On a phone there is room for the name next to the logo again. */
+@media (min-width: 360px) and (max-width: 767.98px) { .top-bar__logo > span { display: inline; } }
+
+/* A soft band behind the bars, so that what scrolls under them does not disturb their text. */
+.scroll-edge {
+  position: absolute; z-index: -1; pointer-events: none;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.scroll-edge--top {
+  inset: calc(-1 * var(--bar-top)) auto -14px 50%; width: 100vw; translate: -50%; background: linear-gradient(color-mix(in srgb, var(--sky-top) 80%, transparent) 60%, transparent);
+  -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent);
+}
+.scroll-edge--bottom {
+  inset: -16px 0 0; background: linear-gradient(transparent, color-mix(in srgb, var(--sky-bottom) 72%, transparent) 40%);
+  -webkit-mask: linear-gradient(transparent, #000 30%); mask: linear-gradient(transparent, #000 30%);
+}
+/* At the top of the page there is nothing under the bar yet. Browsers without scroll timelines always show the band. */
+@supports (animation-timeline: scroll()) {
+  .scroll-edge--top { opacity: 0; animation: scroll-edge linear both; animation-timeline: scroll(root); animation-range: 0 32px; }
+}
+@keyframes scroll-edge { to { opacity: 1; } }
+
+/* The tab bar. */
+.tab-bar {
+  position: fixed; z-index: var(--z-shell); inset: auto 0 0;
+  padding: 0 max(12px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+@media (min-width: 768px) { .tab-bar { display: none; } }
+.tab-bar__body { height: 62px; padding: 5px; pointer-events: auto; }
+.tab-bar__row { position: relative; isolation: isolate; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 100%; }
+.tab-bar .nav-pill { width: auto; }
+.tab-bar__item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 26px;
+  font-size: 12px; line-height: 15px; font-weight: 600; letter-spacing: -.02em; transition: color var(--time-quick); -webkit-user-select: none; user-select: none;
+}
+.tab-bar__item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-bar__item svg { width: 21px; height: 21px; }
+
+@media (prefers-reduced-motion: reduce) { .top-bar__item, .tab-bar__item { transition: none; } }
+@media (prefers-reduced-transparency: reduce) { .scroll-edge { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* From one screen to another (Shell.tsx). Only the page moves; the bars are part of the root, which is shown as it is.
+   Clicks go through to the bars while a page is on its way. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
+/* Light to dark and back (theme.ts): the new colours spread over the old ones. */
+[data-spread]::view-transition-old(root) { display: block; animation: none; }
+[data-spread]::view-transition-new(root) { animation: theme-spread var(--time-spread) var(--ease-spread) both; }
+@keyframes theme-spread { from { clip-path: circle(0 at var(--spread-at)); } to { clip-path: circle(var(--spread-to) at var(--spread-at)); } }
+::view-transition-old(.page-out) { animation: page-fade var(--time-exit) ease-out reverse both; }
+::view-transition-new(.page-right), ::view-transition-new(.page-left), ::view-transition-new(.page-in), ::view-transition-new(.page-back) {
+  animation: page-fade var(--time-open) ease-out .05s both, page-move var(--time-settle) var(--ease-slide) .05s both;
+}
+::view-transition-new(.page-right) { --from: 36px; }
+::view-transition-new(.page-left) { --from: -36px; }
+::view-transition-new(.page-in) { --size: .975; transform-origin: 50% min(50%, 40vh); }
+::view-transition-new(.page-back) { --size: 1.02; transform-origin: 50% min(50%, 40vh); }
+@keyframes page-fade { from { opacity: 0; } }
+@keyframes page-move { from { translate: var(--from, 0) 0; scale: var(--size, 1); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  ::view-transition-old(*) { display: none; }
+}

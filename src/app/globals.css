@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@import "../shared/ui/tokens.css";
+@import "../shared/ui/forced-colors.css";
+
+/* dark: utilities pick the theme the same way the tokens do. */
+@custom-variant dark {
+  &:where([data-theme="dark"] *, [data-theme="dark"]) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]) *, :root:not([data-theme])) { @slot; }
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-xl: var(--radius-card);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-title);
+}
+
+@layer base {
+  * { border-color: var(--border); outline-color: var(--ring); }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-body); }
+  body { display: flow-root; min-height: 100dvh; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  main[tabindex="-1"]:focus-visible { outline: none; } /* focused by ModalPanel when nothing better is left */
+  button:not(:disabled), label:has(:enabled) { cursor: pointer; }
+  h1, h2, h3 { font-family: var(--font-title); }
+}

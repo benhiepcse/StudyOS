@@ -1,0 +1,19 @@
+/* The board and the plan. Colours come from tokens.css. */
+
+/* A body of glass with a list in it is never higher than what is left of the screen under the head of the hub: the list scrolls
+   in it, so its bend stays small however many cards there are. Narrower than 1024 px the head takes more, and the page scrolls. */
+.hub-fill { max-height: max(320px, calc(100dvh - var(--bar-top) - 216px - var(--shell-bottom))); }
+@media (max-width: 1023.98px) { .hub-fill { max-height: max(320px, calc(100dvh - var(--bar-top) - 76px - var(--shell-bottom))); } }
+
+/* Columns that do not fit scroll sideways here, not with the page. The padding is room for their shadows. */
+.hub-columns {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(270px, 1fr); align-items: start; gap: 16px;
+  margin: -4px calc(-1 * var(--edge)) -36px; padding: 4px var(--edge) 36px; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: var(--edge);
+}
+
+/* Their shadows need 12 px more than the space at the end of the page. */
+@media (min-width: 1024px) { .hub-columns .hub-fill { max-height: max(320px, calc(100dvh - var(--bar-top) - 228px - var(--shell-bottom))); } }
+
+/* The members, votes and log fill the screen under the head of the hub, as ScrollPanel does under a plain title. */
+.hub-part { --hub-part: calc(100dvh - var(--bar-top) - 222px - var(--shell-bottom)); }
+@media (max-width: 767.98px) { .hub-part { --hub-part: calc(100dvh - var(--bar-top) - 268px - var(--shell-bottom)); } }
