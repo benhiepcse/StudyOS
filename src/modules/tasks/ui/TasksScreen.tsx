@@ -20,7 +20,7 @@ export function TasksScreen() {
   return (
     <>
       <PageHeader title="Task" actions={<>
-        <Segmented label="Cách xem" value={filters.board ? "board" : "list"} onValueChange={(view) => filters.set({ view })} className="w-52"
+        <Segmented label="Cách xem" value={filters.board ? "board" : "list"} onValueChange={(view) => filters.set({ view })} className="w-60"
           options={[{ value: "list", label: <><List aria-hidden />Danh sách</> }, { value: "board", label: <><SquareKanban aria-hidden />Cột</> }]} />
         <Button variant="primary" onClick={() => setAdding(true)}><Plus aria-hidden />Thêm task</Button>
       </>} />

@@ -32,5 +32,5 @@
 @media (prefers-reduced-motion: reduce) { :root .sphere { animation: none !important; translate: none !important; will-change: auto !important; } }
 
 /* light-dark() takes colours only, so the opacity follows the theme the way the dark: utilities do. */
-:root[data-theme="dark"] { --sphere-quiet: .54; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sphere-quiet: .54; } }
+:root[data-theme="dark"] { --sphere-quiet: .43; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sphere-quiet: .43; } }
