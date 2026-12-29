@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { Module } from "@/shared/glass/materials";
+import { MAX_NAME } from "./outline";
+import { DIFFICULTIES } from "./tree";
 
 // Mọi đầu vào dùng strictObject: trường lạ bị từ chối, để người gọi không tưởng nó đã được lưu.
 
@@ -68,8 +70,36 @@ export const subjectQuery = z.strictObject({
     .optional(),
 });
 
-export const newTopicInput = z.strictObject({ subjectId, name: name("chủ đề", 120), notes });
-export const topicPatch = z.strictObject({ name: name("chủ đề", 120).optional(), notes }).refine(hasChange, NO_CHANGE);
+const DURATION = "Thời lượng phải là số phút nguyên từ 5 đến 60000.";
+const topicId = z.guid("Chọn một chủ đề.");
+/** Cho phép dán "vnexpress.net/bai" không có https://, nhưng chỉ nhận http và https: liên kết này được bấm. */
+const link = z
+  .string("Liên kết phải là chữ.").trim().max(2000, "Liên kết dài tối đa 2000 ký tự.")
+  .transform((text) => (text && !/^[a-z][a-z\d+.-]*:/i.test(text) ? `https://${text}` : text))
+  .refine((text) => !text || (/^https?:\/\//i.test(text) && URL.canParse(text)), "Nhập một địa chỉ web, ví dụ https://example.com.")
+  .transform((text) => text || null).nullable().optional();
+const topicFields = {
+  notes,
+  durationMin: z.int(DURATION).min(5, DURATION).max(60_000, DURATION).nullable().optional(),
+  difficulty: z.enum(DIFFICULTIES, "Chọn độ khó.").optional(),
+  priority: z.enum(["low", "medium", "high"], "Chọn mức ưu tiên.").optional(),
+  link,
+  /** Thay cả danh sách. */
+  needs: z.array(topicId, "Chọn bài cần học trước.").max(50, "Chọn tối đa 50 bài.").optional(),
+};
+/** Chỗ trong các con của `parentId` (null: ngay dưới môn), từ 0. */
+const place = {
+  parentId: topicId.nullable().optional(),
+  /** Đồng ý chuyển task của `parentId` sang bài con đầu tiên, khi nó đang là bài. */
+  moveTask: z.boolean("Giá trị phải là đúng hoặc sai.").optional(),
+};
+const index = z.int("Chọn một vị trí.").min(0, "Chọn một vị trí.");
+
+export const newTopicInput = z.strictObject({ subjectId, name: name("chủ đề", MAX_NAME), ...topicFields, ...place, index: index.optional() });
+export const topicPatch = z.strictObject({ name: name("chủ đề", MAX_NAME).optional(), ...topicFields }).refine(hasChange, NO_CHANGE);
+export const pasteTopicsInput = z.strictObject({ subjectId, ...place, text: z.string("Dán danh sách vào đây.").max(100_000, "Danh sách dài quá 100.000 ký tự.") });
+export const moveTopicInput = z.strictObject({ ...place, parentId: topicId.nullable(), index });
+export const lessonTaskInput = z.strictObject({ done: z.boolean("Giá trị đánh dấu phải là đúng hoặc sai.").optional() });
 export const topicQuery = z.strictObject({ subjectId });
 
 export type SemesterInput = z.output<typeof semesterInput>;
@@ -77,3 +107,5 @@ export type NewSubjectInput = z.output<typeof newSubjectInput>;
 export type SubjectPatch = z.output<typeof subjectPatch>;
 export type NewTopicInput = z.output<typeof newTopicInput>;
 export type TopicPatch = z.output<typeof topicPatch>;
+export type PasteTopicsInput = z.output<typeof pasteTopicsInput>;
+export type MoveTopicInput = z.output<typeof moveTopicInput>;

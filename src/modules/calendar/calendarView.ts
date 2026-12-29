@@ -1,6 +1,6 @@
 // Màn hình Lịch: khoảng ngày của từng cách xem, bộ lọc, và nội dung gửi lên khi kéo. Hàm thuần, chạy ở trình duyệt.
 import { addDays, addMonths, localParts, monthWeeks, parseDate, showDate, WEEKDAY_NAMES, weekdayOf } from "@/shared/time/local";
-import { CALENDAR_KINDS, type CalendarItem, type CalendarKind, type Interval } from "./domain";
+import { CALENDAR_KINDS, type CalendarItem, type CalendarKind, type Interval, type UnscheduledItem } from "./domain";
 import { readWhen, type When } from "./eventForm";
 import type { Scope } from "./ui/SeriesForm";
 
@@ -57,6 +57,18 @@ export function hourFrom(date: string, time: string): When {
   const end = new Date(Date.parse(`${date}T${time}:00Z`) + 3_600_000).toISOString(), endDate = end.slice(0, 10);
   return { start: { date, time }, end: { date: endDate === date ? "" : endDate, time: end.slice(11, 16) } };
 }
+
+/** Độ dài của phiên khi kéo một task vào lịch: phần còn phải làm, từ 30 phút đến 3 giờ, chẵn 15 phút. Không biết thì một giờ. */
+export function sessionMinutes({ remainingMin, estimatedMin }: Pick<UnscheduledItem, "remainingMin" | "estimatedMin">): number {
+  const left = remainingMin ?? estimatedMin;
+  return left === null ? 60 : Math.min(180, Math.max(30, Math.ceil(left / 15) * 15));
+}
+
+/** Hình của một task đang được kéo vào lịch, hoặc phiên vừa thả mà server chưa trả lời. */
+export const draftSession = ({ source, id, title, subjectId, color, hub }: UnscheduledItem, { startAt, endAt }: Interval = { startAt: "", endAt: "" }): CalendarItem => ({
+  key: `new:${id}`, kind: "block", source: "block", sourceId: "", version: 0, title, startAt, endAt, subjectId, color, location: null, locked: false, moved: false,
+  conflict: null, completed: false, taskId: source === "task" ? id : null, hubTaskId: source === "hub_task" ? id : null, hub, originalDate: null, timezone: null, studyPlanId: null, studyKind: null,
+});
 
 /** Giờ mới của một mục, đúng dạng mà nơi sửa nó nhận. Buổi học tính theo múi giờ của lịch lặp. */
 export function moveBody(item: CalendarItem, to: Interval, scope: Scope, timezone: string) {

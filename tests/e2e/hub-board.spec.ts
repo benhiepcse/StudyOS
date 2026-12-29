@@ -283,7 +283,7 @@ test("the plan: a sprint is made, filled, started and ended, and the open work g
   await expect(page.locator("[data-task]")).toHaveCount(2);
   await drag(page, face(page, "Trong hạn"), column(page, "Xong"));
   await expect.poll(() => titles(page, "Xong")).toEqual(["Trong hạn"]);
-  await page.getByRole("link", { name: "Kế hoạch" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Kế hoạch" }).click();
   await expect(page.getByRole("region", { name: "Sprint 1" })).toContainText("1/2 task");
 
   await button(page, "Kết thúc").click();

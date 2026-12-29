@@ -10,7 +10,7 @@ export function PartSection({ title, count, action, box, children }: { title: st
   return (
     <section ref={box} tabIndex={-1} aria-labelledby={id} className="grid min-w-0 gap-2 rounded-xl outline-offset-4 outline-none focus-visible:outline-2 focus-visible:outline-(--ring)">
       <div className="flex min-h-9 items-center justify-between gap-2">
-        <h3 id={id} className="text-[15px] font-bold">{title}{count ? <span className="ml-1.5 text-sm font-semibold text-(--text-2) tabular-nums">{count}</span> : null}</h3>
+        <h3 id={id} className="text-[0.9375rem] font-bold">{title}{count ? <span className="ml-1.5 text-sm font-semibold text-(--text-2) tabular-nums">{count}</span> : null}</h3>
         {action}
       </div>
       {children}

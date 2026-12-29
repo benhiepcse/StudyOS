@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { api } from "@/shared/http/client";
 import { messageOf } from "@/shared/http/problems";
 import { useNow } from "@/shared/time/useNow";
+import { useGradeList } from "@/modules/grades/queries";
 import { Button } from "@/shared/ui/Button";
 import { ConfirmDelete } from "@/shared/ui/ConfirmDelete";
 import { EmptyState } from "@/shared/ui/EmptyState";
@@ -38,7 +39,7 @@ export function SubjectGrid() {
     <>
       <PageHeader title="Môn học" actions={<>
         <Button onClick={() => setAddingSemester(true)}>Thêm học kỳ</Button>
-        <Button variant="primary" disabled={!all || !terms} onClick={() => setAdding(true)}><Plus aria-hidden />Thêm môn</Button>
+        <Button data-guide-id="subject-add" variant="primary" disabled={!all || !terms} onClick={() => setAdding(true)}><Plus aria-hidden />Thêm môn</Button>
       </>} />
       <ScrollPanel ref={panel} below="actions" label="Danh sách môn học"
         top={hasArchived && <Switch label="Hiện môn đã lưu trữ" checked={archived} onCheckedChange={setArchived} className="max-w-72" />}>
@@ -65,7 +66,7 @@ export function SubjectGrid() {
 
 function Semester({ semester, subjects, hidden, archived, panel }:
   { semester: SemesterDTO; subjects: SubjectDTO[]; hidden: number; archived: boolean; panel: React.RefObject<HTMLDivElement | null> }) {
-  const cache = useQueryClient(), overview = useSubjectsOverview().data;
+  const cache = useQueryClient(), overview = useSubjectsOverview().data, grades = useGradeList().data;
   const { timezone } = usePerson(), now = useNow();
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -84,7 +85,7 @@ function Semester({ semester, subjects, hidden, archived, panel }:
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {subjects.map((subject) => (
             <li key={subject.id}>
-              <SubjectCard subject={subject} overview={overview && (overview.find(({ subjectId }) => subjectId === subject.id) ?? null)} now={now} timezone={timezone} />
+              <SubjectCard subject={subject} overview={overview && (overview.find(({ subjectId }) => subjectId === subject.id) ?? null)} grades={grades?.find(({ subjectId }) => subjectId === subject.id)} now={now} timezone={timezone} />
             </li>
           ))}
         </ul>

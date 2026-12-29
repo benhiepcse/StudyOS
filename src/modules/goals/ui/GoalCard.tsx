@@ -39,7 +39,7 @@ export function GoalCard({ goal, subjects, now, timezone, today, onEdit, onDelet
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <h2 className="text-base leading-6 font-bold wrap-anywhere">{goal.title}</h2>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-(--text-2)">
+          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] text-(--text-2)">
             {goal.overdue && <Badge tone="overdue">Quá hạn</Badge>}
             <span>{PERIOD_NAMES[goal.period]} · {dueText(goal.dueOn, today)}</span>
           </p>
@@ -48,7 +48,9 @@ export function GoalCard({ goal, subjects, now, timezone, today, onEdit, onDelet
       </div>
       {goal.total > 0 ? (
         <>
-          <Progress label="Tiến độ" value={goal.done} max={goal.total} valueText={`${goal.done}/${goal.total} task`} />
+          {goal.topicNames.length > 0 && <p className="text-[0.8125rem] wrap-anywhere text-(--text-2)">Gồm {goal.topicNames.join(", ")}</p>}
+          <Progress label="Tiến độ" value={goal.done} max={goal.total} valueText={`${goal.done}/${goal.total} ${goal.topicIds.length ? "việc" : "task"}`} />
+          {goal.lessonsLeft > 0 && <p className="text-[0.8125rem] text-(--text-2)">Còn {goal.lessonsLeft} bài chưa có task. Đánh dấu bài đó ở trang môn học, hoặc tạo kế hoạch học.</p>}
           <GoalTasks title={goal.title} tasks={goal.tasks} {...{ subjects, now, timezone }} />
         </>
       ) : (
@@ -69,7 +71,7 @@ export function FinishedGoal({ goal, open, onOpenChange, subjects, now, timezone
           <CircleCheck aria-hidden className="size-5 shrink-0 text-(--glass-success-ink)" />
           <span className="min-w-0 flex-1">
             <span className="block text-sm leading-5 font-semibold wrap-anywhere">{goal.title}</span>
-            <span className="block text-[13px] text-(--text-2)">{PERIOD_NAMES[goal.period]} · hạn {showDate(goal.dueOn)} · {goal.done}/{goal.total} task</span>
+            <span className="block text-[0.8125rem] text-(--text-2)">{PERIOD_NAMES[goal.period]} · hạn {showDate(goal.dueOn)} · {goal.done}/{goal.total} task</span>
           </span>
           <ChevronDown aria-hidden className={cn("size-4 shrink-0", open && "rotate-180")} />
         </button>
@@ -78,7 +80,7 @@ export function FinishedGoal({ goal, open, onOpenChange, subjects, now, timezone
       <div id={`${id}-tasks`} className="grid gap-2 px-2 pt-1" hidden={!open}>
         {open && (query.data ? (
           <>
-            <p className="text-[13px] text-(--text-2)">Bỏ dấu một task thì mục tiêu quay lại danh sách.</p>
+            <p className="text-[0.8125rem] text-(--text-2)">Bỏ dấu một task thì mục tiêu quay lại danh sách.</p>
             <GoalTasks title={goal.title} tasks={query.data.tasks} {...{ subjects, now, timezone }} />
           </>
         ) : <LoadNote what="task" query={query} />)}

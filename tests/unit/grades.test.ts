@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { DEFAULT_BANDS, gradeOf, predict } from "@/modules/grades/domain";
+import { DEFAULT_BANDS, gradeOf, predict, soFar } from "@/modules/grades/domain";
 
 const parts = (...rows: [weight: number, score?: number | null][]) => rows.map(([weight, score = null]) => ({ weight, score }));
 const open = (a: unknown, bPlus: unknown, b: unknown) => ({
@@ -78,4 +78,15 @@ test("gradeOf: điểm nhập thẳng", () => {
   expect(gradeOf(8.5, DEFAULT_BANDS)).toEqual({ state: "final", score: 8.5, band: "A" });
   expect(gradeOf(8.49, DEFAULT_BANDS)).toEqual({ state: "final", score: 8.49, band: "B+" });
   expect(gradeOf(0, DEFAULT_BANDS)).toEqual({ state: "final", score: 0, band: null });
+});
+
+test("the score so far counts only what has been graded, and says how much that is", () => {
+  const part = (weight: number, score: number | null) => ({ weight, score });
+  expect(soFar([])).toBeNull();
+  expect(soFar([part(40, null), part(60, null)])).toBeNull();
+  expect(soFar([part(10, 9), part(40, 7), part(50, null)])).toEqual({ score: 7.4, graded: 50 });
+  expect(soFar([part(40, 8), part(60, 7)])).toEqual({ score: 7.4, graded: 100 });
+  expect(soFar([part(60, 8)])).toEqual({ score: 8, graded: 60 });
+  expect(soFar([part(1, 7), part(2, 8)])).toEqual({ score: 7.66, graded: 3 });
+  expect(soFar([part(50, 0), part(50, null)])).toEqual({ score: 0, graded: 50 });
 });

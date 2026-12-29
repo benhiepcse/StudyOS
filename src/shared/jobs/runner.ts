@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { JOBS } from "@/jobs";
+import { EVERY_MINUTE, JOBS } from "@/jobs";
 import { withWorker } from "@/shared/db/worker";
 
 /**
@@ -32,6 +32,22 @@ async function runOne(): Promise<boolean> {
   if (failure) console.error(`[jobs] ${job.job_type} ${failure}`);
   await withWorker((tx) => tx`select app.finish_job(${job.id}, ${job.attempt}, ${failure === null}, ${failure})`);
   return true;
+}
+
+/**
+ * Mọi việc trong EVERY_MINUTE, không bao giờ ném lỗi: một việc hỏng không chặn việc khác, và nhịp sau nó chạy lại. Không gọi từ
+ * `kickJobs`, để số lần chạy chỉ theo nhịp mỗi phút chứ không theo số lệnh ghi.
+ */
+export async function runEveryMinute(): Promise<void> {
+  for (const [name, run] of Object.entries(EVERY_MINUTE)) {
+    await run().catch((error) => console.error(`[jobs] ${name} ${codeOf(error)}`));
+  }
+}
+
+/** Một nhịp của Cron. Lời nhắc đi trước hàng đợi, để một job bị treo không chặn chúng. */
+export async function runMinute(): Promise<number> {
+  await runEveryMinute();
+  return runDueJobs();
 }
 
 /** Như `runDueJobs` nhưng không bao giờ ném lỗi, cho những nơi không có ai nhận lỗi. */

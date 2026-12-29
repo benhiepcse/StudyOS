@@ -12,7 +12,7 @@ test.use({ timezoneId: "America/Los_Angeles", locale: "en-US" });
 test.afterAll(removeUsers);
 test.beforeEach(async ({ page, context, baseURL }) => {
   await signIn(context, baseURL!);
-  await open(page, "/inbox");
+  await open(page, "/tasks?status=inbox");
 });
 
 /** The day `n` days from now, "2026-12-28". */
@@ -31,8 +31,8 @@ async function choose(page: Page, field: string, option: string) {
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
-test("quick add needs a name only: Enter saves it in the Inbox, and it is there after a reload", async ({ page }) => {
-  await expect(page.getByText("Inbox trống")).toBeVisible();
+test("quick add needs a name only: Enter saves it, and it is there after a reload", async ({ page }) => {
+  await expect(page.getByText("Không có task nào khớp")).toBeVisible();
   const sent = writes(page);
   await button(page, "Thêm nhanh").click();
   const field = page.getByRole("dialog", { name: "Thêm nhanh" }).getByLabel("Tên task");
@@ -43,7 +43,7 @@ test("quick add needs a name only: Enter saves it in the Inbox, and it is there 
   await page.keyboard.type("Hỏi thầy về đề tài");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(toast(page)).toContainText("Task nằm trong Inbox");
+  await expect(toast(page)).toContainText("Xem ở trang Task");
   await expect(row(page, "Hỏi thầy về đề tài")).toBeVisible();
   await expect(button(page, "Thêm nhanh")).toBeFocused();
   await page.reload();
@@ -53,25 +53,25 @@ test("quick add needs a name only: Enter saves it in the Inbox, and it is there 
 
 test("on a phone the add button is beside the tab bar, on every screen, and a lost answer makes no second task", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const path of ["/today", "/subjects", "/tasks", "/inbox"]) {
+  for (const path of ["/today", "/subjects", "/tasks", "/notes", "/tasks?status=inbox"]) {
     await open(page, path);
     await expect(page.locator(".top-bar").getByRole("button", { name: "Thêm nhanh" })).toBeVisible();
     await expect(button(page, "Thêm nhanh")).toHaveCount(1);
   }
   const sent = writes(page);
   await button(page, "Thêm nhanh").click();
-  await page.getByLabel("Tên task").fill("Mua vở");
+  await page.getByLabel("Tên task", { exact: true }).fill("Mua vở");
   await page.route("**/api/v1/tasks", async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
   await page.keyboard.press("Enter");
   await expect(page.getByRole("alert").filter({ hasText: "Không kết nối được" })).toBeVisible();
-  await expect(page.getByLabel("Tên task")).toHaveValue("Mua vở");
-  await page.getByLabel("Tên task").press("Enter");
+  await expect(page.getByLabel("Tên task", { exact: true })).toHaveValue("Mua vở");
+  await page.getByLabel("Tên task", { exact: true }).press("Enter");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(row(page, "Mua vở")).toHaveCount(1);
   expect(sent[1]!.key).toBe(sent[0]!.key);
 });
 
-test("a task leaves the Inbox once it has a subject or a due date, and a date without a time means 23:59", async ({ page }) => {
+test("a task is sorted once it has a subject or a due date, and a date without a time means 23:59", async ({ page }) => {
   await make(page, "Đọc chương 2");
   await page.reload();
   await row(page, "Đọc chương 2").getByRole("link").click();
@@ -85,9 +85,9 @@ test("a task leaves the Inbox once it has a subject or a due date, and a date wi
   await button(page, "Lưu thay đổi").click();
   await expect(page.getByText("Không có gì thay đổi.")).toBeVisible();
   expect(sent).toHaveLength(1);
-  await button(page, "Thêm màn hình khác").click();
-  await page.getByRole("menuitem", { name: "Inbox" }).click();
-  await expect(page.getByText("Inbox trống")).toBeVisible();
+  await open(page, "/inbox"); // the old address
+  await expect(page).toHaveURL("/tasks?status=inbox");
+  await expect(page.getByText("Không có task nào khớp")).toBeVisible();
 });
 
 test("a new task with everything keeps the day and time of the profile's zone", async ({ page }) => {
@@ -96,9 +96,12 @@ test("a new task with everything keeps the day and time of the profile's zone", 
   await button(page, "Thêm task").first().click();
   const sheet = page.getByRole("dialog", { name: "Thêm task" });
   await sheet.getByLabel("Tên task").fill("Làm bài tập đạo hàm");
-  await choose(page, "Môn học", "Toán cao cấp");
+  await sheet.getByRole("button", { name: /^Làm một lần/ }).click();
   await sheet.getByRole("textbox", { name: "Hạn" }).fill(shown(day(2)));
   await sheet.getByRole("textbox", { name: "Giờ" }).fill("7:30");
+  await button(page, "Tiếp").click();
+  await expect(sheet).toContainText("Làm một lần, hạn 07:30");
+  await choose(page, "Môn học", "Toán cao cấp");
   await sheet.getByRole("radio", { name: "Cao" }).click();
   await sheet.getByLabel("Ước lượng (phút)").fill("90");
   await sheet.getByLabel("Mô tả").fill("Bài 1 đến 10");
@@ -233,7 +236,7 @@ test("leaving a task with unsaved text asks first", async ({ page }) => {
   await field.fill("Viết luận văn");
   const answers = [false, true], asked: string[] = [];
   page.on("dialog", (dialog) => { asked.push(dialog.type()); return answers.shift() ? dialog.accept() : dialog.dismiss(); });
-  const menu = page.getByRole("link", { name: "Môn học" }).locator("visible=true").first();
+  const menu = page.getByRole("link", { name: "Học tập" }).locator("visible=true").first();
   await menu.click();
   await expect(field).toHaveValue("Viết luận văn");
   await menu.click();
@@ -299,6 +302,41 @@ test("newer data that arrives while someone types does not touch what is typed",
   await expect(page.getByRole("radio", { name: "Cao" })).toBeChecked();
 });
 
+test("a new task asks step by step, and what was answered is still there on the way back", async ({ page }) => {
+  await open(page, "/tasks");
+  await button(page, "Thêm task").first().click();
+  const sheet = page.getByRole("dialog", { name: "Thêm task" }), pick = (name: RegExp) => sheet.getByRole("button", { name }).click();
+  await pick(/^Mỗi ngày/);
+  await expect(sheet.getByLabel("Tên task")).toHaveAccessibleDescription("Nhập tên task.");
+  await expect(sheet.getByLabel("Tên task")).toBeFocused();
+  await page.keyboard.type("Tập tiếng Anh");
+  await pick(/^Cố định trong tuần/);
+  await expect(sheet.getByRole("heading", { name: "Học vào những thứ nào?" })).toBeFocused();
+  const days = sheet.getByRole("group", { name: "Các thứ trong tuần" }).locator("[aria-pressed=true]");
+  await days.click();
+  await button(page, "Tiếp").click();
+  await expect(sheet.getByRole("alert")).toHaveText("Chọn ít nhất một thứ.");
+  await pick(/Thứ Ba$/);
+  await pick(/Thứ Năm$/);
+  await pick(/^2 giờ$/);
+  const end = day(27); // four whole weeks, whatever day it is today
+  await sheet.getByRole("textbox", { name: "Ngày kết thúc" }).fill(shown(end));
+  await button(page, "Tiếp").dblclick(); // the second click must not save
+  await expect(sheet).toContainText("Thứ Ba, Thứ Năm hằng tuần, mỗi buổi 2 giờ");
+  await expect(sheet).toContainText("8 buổi, tổng 16 giờ");
+  await button(page, "Quay lại").click();
+  await expect(days).toHaveCount(2);
+  await button(page, "Quay lại").click();
+  await expect(sheet.getByLabel("Tên task")).toHaveValue("Tập tiếng Anh");
+  await pick(/^Cố định trong tuần/);
+  await button(page, "Tiếp").click();
+  const sent = writes(page);
+  await button(page, "Lưu task").click();
+  await expect(sheet).toHaveCount(0);
+  await expect(row(page, "Tập tiếng Anh")).toBeVisible();
+  expect(sent).toMatchObject([{ body: { title: "Tập tiếng Anh", repeat: { kind: "weekly", days: [2, 4], until: end }, due: { date: day(0) }, estimatedMin: 120 } }]);
+});
+
 test("signing in again over an open task form keeps what was typed, and the same save goes through once", async ({ page, context, baseURL }) => {
   await context.clearCookies();
   await signIn(context, baseURL!, { password: PASSWORD });
@@ -306,6 +344,8 @@ test("signing in again over an open task form keeps what was typed, and the same
   await button(page, "Thêm task").first().click();
   const sheet = page.getByRole("dialog", { name: "Thêm task" }), ask = page.getByRole("dialog", { name: "Đăng nhập lại" });
   await sheet.getByLabel("Tên task").fill("Làm bài tập đạo hàm");
+  await sheet.getByRole("button", { name: /^Làm một lần/ }).click();
+  await button(page, "Tiếp").click();
   await sheet.getByLabel("Mô tả").fill("Bài 1 đến 10");
   await context.clearCookies();
   const sent = writes(page);
@@ -316,7 +356,7 @@ test("signing in again over an open task form keeps what was typed, and the same
   await ask.getByRole("button", { name: "Để sau" }).click();
   await expect(ask).toHaveCount(0);
   await expect(sheet.getByRole("alert").filter({ hasText: "Phiên đăng nhập đã hết" })).toBeVisible();
-  await expect(sheet.getByLabel("Tên task")).toHaveValue("Làm bài tập đạo hàm");
+  await expect(sheet.getByRole("heading", { name: "Làm bài tập đạo hàm" })).toBeVisible();
   await expect(sheet.getByLabel("Mô tả")).toHaveValue("Bài 1 đến 10");
 
   await button(page, "Lưu task").click();
@@ -419,7 +459,7 @@ test("the page of a subject has its open tasks, and adds one to it", async ({ pa
   await expect(page.getByText("Môn này không còn task nào chưa xong.")).toBeVisible();
   await button(page, "Thêm task").click();
   await page.getByLabel("Tên task").fill("Đọc chương 1");
-  await button(page, "Lưu task").click();
+  await button(page, "Lưu luôn").click();
   await expect(row(page, "Đọc chương 1")).toBeVisible();
   const { items } = await call<{ items: TaskDTO[] }>(page, "GET", "/tasks");
   expect(items).toMatchObject([{ title: "Đọc chương 1", subjectId: id }]);
@@ -482,7 +522,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await move(page, await make(page, "Vẽ biểu đồ", { priority: "low" }), "blocked");
     const task = await move(page, await make(page, "Làm bài tập", { subjectId: id, due: { date: day(1), time: "21:00" }, estimatedMin: 90 }), "in_progress");
     await call(page, "POST", `/tasks/${task.id}/checklist`, { title: "Bài 1" });
-    await everySize(page, "/inbox", () => expect(row(page, "Mua vở")).toBeVisible());
+    await everySize(page, "/tasks?status=inbox", () => expect(row(page, "Mua vở")).toBeVisible());
     await everySize(page, "/tasks", () => expect(row(page, "Làm bài tập")).toBeVisible());
     await everySize(page, `/tasks/${task.id}`, () => expect(page.getByRole("checkbox", { name: "Bài 1" })).toBeVisible());
     for (const size of [360, 1440]) {
@@ -491,6 +531,14 @@ for (const colorScheme of ["light", "dark"] as const) {
       await open(page, "/tasks");
       await button(page, "Thêm task").first().click();
       await looksRight(page, `form ${size} px`, "[role=dialog]");
+      await page.getByLabel("Tên task", { exact: true }).fill("Làm bài tập");
+      for (const kind of [/^Làm một lần/, /^Mỗi ngày/, /^Việc lớn/, /^Cố định trong tuần/]) {
+        await page.getByRole("dialog").getByRole("button", { name: kind }).click();
+        await looksRight(page, `form ${kind} ${size} px`, "[role=dialog]");
+        if (!String(kind).includes("Cố định")) await button(page, "Quay lại").click();
+      }
+      await button(page, "Tiếp").click();
+      await looksRight(page, `form end ${size} px`, "[role=dialog]");
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await button(page, "Thêm nhanh").click();

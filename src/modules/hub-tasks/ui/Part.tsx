@@ -3,12 +3,12 @@ import { Card } from "@/shared/ui/Card";
 import { cn } from "@/shared/ui/utils";
 
 /** One glass card of the overview, with its title. `side` is at the end of the title's line. */
-export function Part({ title, side, children }: { title: string; side?: ReactNode; children: ReactNode }) {
+export function Part({ title, side, guide, children }: { title: string; /** `data-guide-id` */ guide?: string; side?: ReactNode; children: ReactNode }) {
   const id = useId();
   return (
-    <Card aria-labelledby={id}>
+    <Card data-guide-id={guide} aria-labelledby={id}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id={id} className="min-w-0 text-[17px] leading-6 font-bold wrap-anywhere">{title}</h2>
+        <h2 id={id} className="min-w-0 text-[1.0625rem] leading-6 font-bold wrap-anywhere">{title}</h2>
         {side}
       </div>
       {children}

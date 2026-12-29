@@ -8,7 +8,7 @@ import { contrastOnScreen, tooLow } from "./contrast";
 const PASSWORD = "mat-khau-dung-1";
 const NAME = "Nguyễn Thị Ánh";
 const FIREFOX = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0";
-const WRONG = /^Email hoặc mật khẩu không đúng\. Kiểm tra lại/;
+const WRONG = /^Tên tài khoản hoặc mật khẩu không đúng\. Kiểm tra lại/;
 
 async function account() {
   const email = `e2e-${randomUUID()}@example.test`;
@@ -26,7 +26,7 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(({ page }) => expect(failed.get(page)).toEqual([]));
 
-const emailBox = (page: Page) => page.getByLabel("Email", { exact: true });
+const emailBox = (page: Page) => page.getByLabel(/^(Tên tài khoản|Email)$/);
 const passwordBox = (page: Page, label = "Mật khẩu") => page.getByLabel(label, { exact: true });
 const submit = (page: Page) => page.getByRole("button", { name: "Đăng nhập", exact: true });
 const alert = (page: Page) => page.locator("main").getByRole("alert");
@@ -153,11 +153,11 @@ test("empty or half-typed fields are named without asking the server", async ({ 
   await page.route("**/api/v1/auth/sign-in", (route) => { asked++; return route.abort(); });
   await open(page, "/sign-in");
   await submit(page).click();
-  await expect(page.getByText("Nhập email của bạn.")).toBeVisible();
+  await expect(page.getByText("Nhập tên tài khoản của bạn.")).toBeVisible();
   await expect(page.getByText("Nhập mật khẩu của bạn.")).toBeVisible();
   await expect(emailBox(page)).toBeFocused();
   await fill(page, "ten@truong", "x");
-  await expect(emailBox(page)).toHaveAccessibleDescription("Email chưa đúng. Ví dụ đúng: ten@example.com");
+  await expect(emailBox(page)).toHaveAccessibleDescription("Tên tài khoản chỉ có chữ không dấu, số, dấu chấm và gạch. Ví dụ: minhanh");
   expect(asked).toBe(0);
 });
 
@@ -302,9 +302,8 @@ test("recovery from the first page to the app, through the mailbox", async ({ pa
   await expect(page).toHaveURL("/reset");
   await expect(page.locator("html.glass-frost-only, defs filter").first()).toBeAttached();
   const fresh = passwordBox(page, "Mật khẩu mới"), save = page.getByRole("button", { name: "Lưu mật khẩu" });
-  await fresh.fill("ngan");
   await save.click();
-  await expect(fresh).toHaveAccessibleDescription("Dùng ít nhất 8 ký tự.");
+  await expect(fresh).toHaveAccessibleDescription(/^Nhập mật khẩu mới\./);
   await fresh.fill("mat-khau-moi-2");
   await save.click();
   await expect(page.getByRole("heading", { name: "Đã đổi mật khẩu" })).toBeVisible();

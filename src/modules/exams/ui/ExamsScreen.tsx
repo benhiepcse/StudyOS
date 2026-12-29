@@ -38,7 +38,7 @@ export function ExamsScreen() {
   );
   return (
     <>
-      <PageHeader title="Lịch thi" actions={<Button variant="primary" onClick={() => show()}><Plus aria-hidden />Thêm lịch thi</Button>} />
+      <PageHeader title="Lịch thi" actions={<Button data-guide-id="exam-add" variant="primary" onClick={() => show()}><Plus aria-hidden />Thêm lịch thi</Button>} />
       <ScrollPanel below="actions" label="Danh sách lịch thi">
         {!query.data ? <LoadNote what="lịch thi" query={query} /> : (
           <div className="grid gap-7">

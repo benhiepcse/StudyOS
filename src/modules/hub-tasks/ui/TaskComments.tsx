@@ -12,6 +12,7 @@ import { ConfirmDelete } from "@/shared/ui/ConfirmDelete";
 import { FormNotes } from "@/shared/ui/FormNotes";
 import { IconButton } from "@/shared/ui/IconButton";
 import { keepFocus } from "@/shared/ui/keepFocus";
+import { LinkedText } from "@/shared/ui/LinkedText";
 import { Menu, MenuItem } from "@/shared/ui/Menu";
 import { Textarea } from "@/shared/ui/Textarea";
 import type { CommentDTO } from "../domain";
@@ -81,7 +82,7 @@ function Comment({ comment, name, parts, editing, setEditing, onDelete }: Commen
       <Avatar name={name} className="size-7 text-xs" />
       <div className="grid min-w-0 flex-1 gap-1">
         <div className="flex items-start gap-2">
-          <p className="min-w-0 flex-1 pt-1 text-sm wrap-anywhere"><span className="font-semibold">{name}</span> <span className="text-[13px] text-(--text-2)"><time dateTime={comment.createdAt}>{when(comment.createdAt)}</time>{comment.editedAt && ", đã sửa"}</span></p>
+          <p className="min-w-0 flex-1 pt-1 text-sm wrap-anywhere"><span className="font-semibold">{name}</span> <span className="text-[0.8125rem] text-(--text-2)"><time dateTime={comment.createdAt}>{when(comment.createdAt)}</time>{comment.editedAt && ", đã sửa"}</span></p>
           {comment.authorId === me && !editing && (
             <Menu align="end" trigger={<IconButton label={`Tùy chọn cho bình luận lúc ${when(comment.createdAt)}`} className="-my-1 bg-transparent hover:bg-(--flat-chip)"><Ellipsis aria-hidden /></IconButton>}>
               <MenuItem icon={<Pencil aria-hidden />} onSelect={() => setEditing(true)}>Sửa</MenuItem>
@@ -98,7 +99,7 @@ function Comment({ comment, name, parts, editing, setEditing, onDelete }: Commen
               <Button type="submit" variant="primary" loading={form.saving}>Lưu</Button>
             </div>
           </form>
-        ) : <p className="text-sm wrap-anywhere whitespace-pre-line">{comment.body}</p>}
+        ) : <LinkedText className="text-sm">{comment.body}</LinkedText>}
       </div>
     </li>
   );

@@ -22,7 +22,7 @@ type SavedSeries = Series & { droppedExceptions?: number; warnings?: Clash[] };
 
 /** Said where the times are not those of the profile. */
 export function ZoneNote({ timezone }: { timezone: string }) {
-  return usePerson().timezone === timezone ? null : <p className="text-[13px] text-(--text-2)">Giờ của lịch này theo múi giờ {timezone}.</p>;
+  return usePerson().timezone === timezone ? null : <p className="text-[0.8125rem] text-(--text-2)">Giờ của lịch này theo múi giờ {timezone}.</p>;
 }
 
 /** Another time or place for one session. */

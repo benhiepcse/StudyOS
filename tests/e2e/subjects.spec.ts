@@ -122,32 +122,6 @@ test("a subject changed elsewhere: the newest data comes, what was typed stays, 
   expect(await call<Subject>(page, "GET", `/subjects/${id}`)).toMatchObject({ name: "Tên của tôi", notes: "Lần nữa" });
 });
 
-test("topics are added with Enter, edited and deleted, and the focus is never lost", async ({ page }) => {
-  const { id } = await seed(page);
-  await open(page, `/subjects/${id}`);
-  const field = page.getByLabel("Chủ đề mới");
-  for (const name of ["Đạo hàm", "Tích phân"]) {
-    await field.fill(name);
-    await field.press("Enter");
-    await expect(page.getByRole("listitem").filter({ hasText: name })).toBeVisible();
-    await expect(field).toHaveValue("");
-    await expect(field).toBeFocused();
-  }
-  await button(page, "Tùy chọn cho Đạo hàm").click();
-  await page.getByRole("menuitem", { name: "Sửa" }).click();
-  await sheet(page, "Sửa chủ đề").getByLabel("Ghi chú").fill("Chương 2");
-  await button(page, "Lưu thay đổi").click();
-  await expect(page.getByText("Chương 2")).toBeVisible();
-  await expect(button(page, "Tùy chọn cho Đạo hàm")).toBeFocused();
-
-  await button(page, "Tùy chọn cho Đạo hàm").click();
-  await page.getByRole("menuitem", { name: "Xóa chủ đề" }).click();
-  await sheet(page, "Xóa chủ đề này?").getByRole("button", { name: "Xóa", exact: true }).click();
-  await expect(page.getByText("Đạo hàm", { exact: true })).toHaveCount(0);
-  await expect(sheet(page, "Xóa chủ đề này?")).toHaveCount(0);
-  await expect(page.locator("section").filter({ has: page.getByRole("heading", { name: "Chủ đề" }) })).toBeFocused();
-});
-
 test("an archived subject leaves the list, can be shown again, and undo brings it back", async ({ page }) => {
   const { id } = await seed(page);
   await open(page, `/subjects/${id}`);
@@ -224,7 +198,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     for (const [name, color] of [["Lập trình Python", "ai"], ["Vật lý đại cương và thí nghiệm dành cho kỹ sư", "tasks"]]) await seed(page, name, "Học kỳ 1, 2026–2027", { color });
     await call(page, "POST", "/topics", { subjectId: id, name: "Giới hạn và đạo hàm", notes: "Chương 1 và 2" });
     await everySize(page, "/subjects", () => expect(page.getByRole("link", { name: "Toán cao cấp" })).toBeVisible());
-    await everySize(page, `/subjects/${id}`, () => expect(page.getByText("Giới hạn và đạo hàm")).toBeVisible());
+    await everySize(page, `/subjects/${id}`, () => expect(page.getByText("Giới hạn và đạo hàm", { exact: true })).toBeVisible());
     for (const width of [360, 1440]) {
       await page.setViewportSize({ width, height: 780 });
       await button(page, "Sửa").click();

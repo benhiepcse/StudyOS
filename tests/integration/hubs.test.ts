@@ -123,7 +123,7 @@ describe("tạo, đọc, sửa", () => {
     [{ name: " ", color: "hub" }, "name"],
     [{ name: "x".repeat(81), color: "hub" }, "name"],
     [{ name: "x", color: "#fff" }, "color"],
-    [{ name: "x", color: "hub", description: "x".repeat(501) }, "description"],
+    [{ name: "x", color: "hub", description: "x".repeat(2001) }, "description"],
     [{ name: "x", color: "hub", createdBy: randomUUID() }, "_"],
   ])("từ chối %j", async (body, field) => {
     const { status, error } = await call(a, "POST", "/hubs", body);
@@ -251,14 +251,13 @@ describe("quyền", () => {
     const names = async (role: string, owner: string) => (await admin`
       select proname from pg_proc where pronamespace = 'app'::regnamespace and proowner = ${owner}::regrole
         and has_function_privilege(${role}, oid, 'execute') order by 1`).map((row) => row.proname);
-    expect(await names("app_runtime", "app_access")).toEqual(["deleted_hubs", "hub_people", "is_active_member", "my_hubs", "sees_vote"]);
+    expect(await names("app_runtime", "app_access")).toEqual(["deleted_hubs", "hub_busy_days", "hub_people", "is_active_member", "my_hubs", "sees_vote"]);
     expect(await names("app_runtime", "app_hub")).toEqual([
-      "add_hub_block", "add_hub_checklist_item", "add_hub_comment", "add_hub_dep", "add_hub_link", "cancel_vote", "cast_ballot", "complete_sprint", "create_hub", "create_hub",
-      "create_hub_event", "create_hub_label", "create_hub_task", "create_invite", "create_milestone", "create_sprint", "delete_hub_event", "delete_hub_label", "delete_hub_task",
-      "delete_milestone", "delete_sprint", "edit_hub_checklist_item", "edit_hub_comment", "edit_hub_event", "edit_hub_label", "edit_hub_task", "edit_milestone",
-      "edit_sprint", "join_hub", "leave_hub", "move_hub_task", "open_vote", "preview_invite", "read_notifications",
-      "remove_hub_checklist_item", "remove_hub_dep", "remove_hub_link", "restore_hub_task", "restore_left_hub", "revoke_invite", "run_sprint",
-      "set_hub_avatar", "set_hub_task_labels", "set_hub_task_part", "set_sprint_retro", "vote_options"]);
+      "add_hub_block", "add_hub_checklist_item", "add_hub_comment", "add_hub_dep", "add_hub_link", "cancel_vote", "cast_ballot", "complete_sprint", "create_hub", "create_hub", "create_hub_event",
+      "create_hub_label", "create_hub_task", "create_invite", "create_milestone", "create_sprint", "delete_hub_event", "delete_hub_label", "delete_hub_task", "delete_milestone", "delete_sprint",
+      "edit_hub_checklist_item", "edit_hub_comment", "edit_hub_event", "edit_hub_label", "edit_hub_task", "edit_milestone", "edit_sprint", "finish_hub_upload", "hub_upload", "join_hub",
+      "leave_hub", "move_hub_task", "open_vote", "pin_hub_link", "preview_invite", "read_notifications", "remove_hub_checklist_item", "remove_hub_dep", "remove_hub_file", "remove_hub_link",
+      "restore_hub_task", "restore_left_hub", "revoke_invite", "run_sprint", "set_hub_avatar", "set_hub_task_labels", "set_hub_task_part", "set_sprint_retro", "start_hub_upload", "vote_options"]);
     const [role] = await admin`
       select rolcanlogin or rolbypassrls or rolsuper or rolcreaterole or rolcreatedb as wide,
         exists (select 1 from pg_auth_members where member = r.oid) as member, has_schema_privilege(oid, 'app', 'create') as can_create,

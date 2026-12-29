@@ -136,7 +136,8 @@ describe("tạo, đọc, sửa, xóa", () => {
   it("chủ đề", async () => {
     const subject = await newSubject();
     const first = await ok(a, "POST", "/topics", { subjectId: subject.id, name: "Đạo hàm", notes: "Chương 2" });
-    expect(first).toEqual({ id: expect.any(String), subjectId: subject.id, name: "Đạo hàm", notes: "Chương 2", version: 1 });
+    expect(first).toEqual({ id: expect.any(String), subjectId: subject.id, name: "Đạo hàm", notes: "Chương 2", version: 1,
+      parentId: null, position: 0, durationMin: null, difficulty: "medium", priority: "medium", link: null, needs: [], task: null });
     const second = await newTopic(a, subject.id);
     await makeOlder("topics", first.id);
     await newTopic(a); // của môn khác

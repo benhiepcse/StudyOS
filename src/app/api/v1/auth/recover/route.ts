@@ -1,6 +1,7 @@
 import { type AuthError, isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { after } from "next/server";
 import { z } from "zod";
+import { nameOnly } from "@/shared/auth/account";
 import { authRoute, email, settle } from "@/shared/auth/route";
 import { authClient, logAuth } from "@/shared/auth/session";
 import { ApiError } from "@/shared/http/errors";
@@ -17,6 +18,7 @@ export const POST = authRoute({
   input: z.object({ email }),
   run: async ({ input, store, headers, origin }) => {
     const deadline = settle(performance.now(), 1500);
+    if (nameOnly(input.email)) return void (await deadline); // không có hộp thư nào để gửi
     // Mọi cookie mà liên kết cần đều được ghi trước khi thư viện gọi Auth, nên kịp đi cùng câu trả lời.
     // Khi gửi lỗi, thư viện rút lại chúng, mà lỗi đó chỉ xảy ra với email có tài khoản. Chỉ giữ lần ghi đầu
     // của mỗi cookie để hai trường hợp giống nhau, và để không ghi gì sau khi đã trả lời.

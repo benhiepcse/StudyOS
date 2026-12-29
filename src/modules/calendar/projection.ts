@@ -1,6 +1,7 @@
 import type { SubjectDTO } from "@/modules/academic/service";
 import type { Tx } from "@/shared/db/client";
 import type { TimeRange } from "@/shared/time/range";
+import { KIND_PREFIX } from "@/modules/study-plan/domain";
 import { type CalendarItem, type HubRef, touches } from "./domain";
 import { eventsBetween, fixedSlots, meetingsBetween, occurrencesBetween, queryRange } from "./fixed";
 import { myHubTasks } from "./hub";
@@ -22,7 +23,7 @@ export async function getCalendar(tx: Tx, { from, to, ...filters }: CalendarQuer
 /** Những trường không phải nguồn nào cũng có. */
 const BLANK = {
   endAt: null, location: null, locked: false, moved: false, conflict: null, completed: false, taskId: null,
-  hubTaskId: null, hub: null, originalDate: null, timezone: null,
+  hubTaskId: null, hub: null, originalDate: null, timezone: null, studyPlanId: null, studyKind: null,
 } as const;
 
 /** Lọc sau khi tính `conflict`: ẩn lịch học đi không làm phiên hết trùng với nó. */
@@ -72,10 +73,10 @@ export async function calendarBetween(tx: Tx, range: TimeRange, { subjectIds, ki
   }
   for (const row of blocks) {
     if (row.displaced) continue; // không có chỗ trên lịch; /time-blocks vẫn trả để người dùng đặt giờ mới
-    const { id, taskId, hubTaskId, hub, taskTitle, startAt, endAt, locked, conflict, version } = toBlock(row, fixed);
+    const { id, taskId, hubTaskId, hub, taskTitle, startAt, endAt, locked, conflict, version, studyPlanId, studyKind } = toBlock(row, fixed);
     items.push({
-      ...BLANK, key: `block:${id}`, kind: "block", source: "block", sourceId: id, version, title: taskTitle, startAt, endAt,
-      subjectId: row.subjectId, color: hub?.color ?? color(row.subjectId), locked, conflict, completed: row.taskCompleted, taskId,
+      ...BLANK, key: `block:${id}`, kind: "block", source: "block", sourceId: id, version, startAt, endAt,
+      title: studyKind ? KIND_PREFIX[studyKind] + taskTitle : taskTitle, studyPlanId, studyKind, subjectId: row.subjectId, color: hub?.color ?? color(row.subjectId), locked, conflict, completed: row.taskCompleted, taskId,
       hubTaskId, hub,
     });
   }

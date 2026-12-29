@@ -6,8 +6,9 @@ import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
 import { IconButton } from "@/shared/ui/IconButton";
 import { useRowFocus } from "@/shared/ui/useRowFocus";
+import { cn } from "@/shared/ui/utils";
 import { MAX_PARTS, predict } from "../domain";
-import { decimal, EMPTY_PART, type PartValues, SAMPLE, scoreProblem, totalOf, totalText, showNumber, weightProblem } from "../form";
+import { decimal, EMPTY_PART, type PartValues, SAMPLE, scoreProblem, shareOf, totalOf, totalText, showNumber, weightProblem } from "../form";
 
 export interface PartRowsProps { parts: PartValues[]; problems: Record<string, string | undefined>; onChange: (parts: PartValues[]) => void }
 
@@ -30,10 +31,11 @@ export function PartRows({ parts, problems, onChange }: PartRowsProps) {
       {/* By place and not by id: a part gets its id when it is saved, and its field must keep the focus. */}
       {parts.map((part, i) => (
         <div key={i} data-row role="group" aria-label={part.name.trim() || `Phần ${i + 1}`}
-          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 max-md:border-b max-md:border-(--separator) max-md:pb-4 md:grid-cols-[minmax(0,1fr)_130px_130px_auto] md:not-first:[&_label]:sr-only">
+          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 max-md:border-b max-md:border-(--separator) max-md:pb-4 md:grid-cols-[minmax(0,1fr)_104px_104px_52px_auto] md:not-first:[&_label]:sr-only">
           <Field label="Tên phần" autoComplete="off" maxLength={80} className="max-md:col-span-2" placeholder="Ví dụ: Giữa kỳ" value={part.name} error={problems[`parts.${i}.name`]} onChange={(e) => set(i, { name: e.target.value })} />
           <Field label="Phần trăm" inputMode="decimal" autoComplete="off" className="max-md:row-start-2" placeholder="Ví dụ: 40" value={part.weight} error={problems[`parts.${i}.weight`] ?? weightProblem(part.weight)} onChange={(e) => set(i, { weight: e.target.value })} />
           <Field label="Điểm" inputMode="decimal" autoComplete="off" className="max-md:row-start-2" placeholder="Chưa có" value={part.score} error={problems[`parts.${i}.score`] ?? scoreProblem(part.score)} onChange={(e) => set(i, { score: e.target.value })} />
+          <p className="hidden text-right text-sm md:block"><span className={cn("block pb-1 text-[0.8125rem] leading-[18px] font-medium", i > 0 && "sr-only")}>Góp</span><span className="block leading-9 font-semibold tabular-nums">{shareOf(part) ?? "–"}</span></p>
           <IconButton label={`Bỏ ${part.name.trim() || `phần ${i + 1}`}`} onClick={() => onChange(parts.filter((_, at) => at !== i))} className={i ? "mt-[25px] md:mt-0" : "mt-[25px]"}><X aria-hidden /></IconButton>
         </div>
       ))}
@@ -47,7 +49,7 @@ export function PartRows({ parts, problems, onChange }: PartRowsProps) {
           </p>
         )}
       </div>
-      {parts.length >= MAX_PARTS && <p className="text-[13px] text-(--text-2)">Mỗi môn có tối đa {MAX_PARTS} phần.</p>}
+      {parts.length >= MAX_PARTS && <p className="text-[0.8125rem] text-(--text-2)">Mỗi môn có tối đa {MAX_PARTS} phần.</p>}
     </div>
   );
 }

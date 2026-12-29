@@ -50,6 +50,20 @@ export const api = <T>(method: Method, path: string, body?: unknown, opts: Optio
 /** Gửi nguyên một file làm thân của `PUT`. Phiên hết hạn, lỗi và khóa idempotency như `api`. */
 export const upload = <T>(path: string, file: Blob, opts: Options = {}): Promise<T> => call<T>("PUT", path, file, file.type || "application/octet-stream", opts);
 
+/**
+ * Gửi một file mới, cùng tên của nó: xin địa chỉ, gửi thẳng vào kho file, rồi báo đã gửi xong. Mỗi lần gọi thêm một file,
+ * trừ khi truyền lại đúng khóa cũ.
+ */
+export async function sendFile<T>(path: string, file: File, opts: Options = {}): Promise<T> {
+  const { object, url } = await api<{ object: string; url: string | null }>("POST", path, { name: file.name.toWellFormed(), size: file.size }, opts);
+  if (url) {
+    const sent = await fetch(url, { method: "PUT", body: file, headers: { "x-upsert": "false" } });
+    // 409: lần trước đã tới kho mà câu trả lời bị mất.
+    if (!sent.ok && sent.status !== 409) throw new Error(`storage ${sent.status}`);
+  }
+  return api<T>("POST", `/hub-uploads/${object}`, undefined, { ...opts, idempotencyKey: object });
+}
+
 async function call<T>(method: Method, path: string, body: BodyInit | undefined, type: string | undefined, opts: Options): Promise<T> {
   const headers: Record<string, string> = {};
   if (type) headers["Content-Type"] = type;

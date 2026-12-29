@@ -6,20 +6,21 @@
   .glass {
     position: relative; isolation: isolate; display: block; border: 0; border-radius: var(--radius);
     background: transparent; color: var(--glass-ink); font: inherit; appearance: none;
-    box-shadow: 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+    box-shadow: 0 0 0 1px var(--glass-edge), var(--elevation, var(--glass-shadow));
   }
 }
 
-/* --glass-amount scales every fill: 0.5 and 2 are the clear and tinted ends. The spheres are bright, so at the clear end
+/* --glass-amount scales every fill: 0.5 and 2 are the clear and tinted ends. The bodies of the backdrop are bright, so at the clear end
    the glass keeps most of its fill, or white text on it is lost. */
 .glass { --fill: var(--glass-fill); --fill-scale: clamp(.92, var(--glass-amount, 1), 1.3); --blur-fallback: 14px; }
-.glass--clear, .glass--interactive { --fill: var(--glass-fill-lens); --blur-fallback: 6px; }
+.glass--clear, .glass--interactive { --fill: var(--glass-fill-lens); --blur-fallback: 6px; --elevation: var(--elevation-3); }
 .glass--frosted { --fill: var(--glass-fill-frost); --blur-fallback: 24px; }
 .glass--dense { --fill: var(--glass-fill-dense); --blur-fallback: 24px; }
 /* Overlays keep most of their fill at the clear end: what they cover is not known, and their text has to stay readable. */
-.glass--elevated { --fill: var(--glass-fill-elevated); --fill-scale: clamp(.86, var(--glass-amount, 1), 1.25); --blur-fallback: 24px; }
-/* The colour stops at 140 %: any stronger and secondary text on it drops under 4.5:1. */
-.glass--tinted { --fill: var(--glass-fill-tint); --fill-scale: clamp(0, var(--glass-amount, 1) * var(--glass-tint, 1), 1.4); }
+.glass--elevated { --fill: var(--glass-fill-elevated); --fill-scale: clamp(.86, var(--glass-amount, 1), 1.25); --blur-fallback: 24px; --elevation: var(--elevation-4); }
+.glass[data-modal] { --elevation: var(--elevation-5); }
+/* The colour stops at 130 %: any stronger and secondary text on it drops under 4.5:1. */
+.glass--tinted { --fill: var(--glass-fill-tint); --fill-scale: clamp(0, var(--glass-amount, 1) * var(--glass-tint, 1), 1.3); }
 
 /* A disabled button: a flat trough without optics. */
 .glass[data-flat] { background: var(--flat-trough); box-shadow: none; }
@@ -34,14 +35,20 @@
   -webkit-backdrop-filter: var(--glass-filter, var(--frost));
   backdrop-filter: var(--glass-filter, var(--frost));
 }
-.glass-frost-only .glass__optic { background: rgb(from var(--fill) r g b / calc(alpha * var(--fill-scale) + .04)); }
+.glass-frost-only .glass__optic { background: rgb(from var(--fill) r g b / calc(alpha * var(--fill-scale) + .16)); }
 /* --glass-light-x and -y point from the lit edge inwards. */
 .glass__glow, .glass__rim { --x: var(--glass-light-x); --y: var(--glass-light-y); pointer-events: none; }
 .glass__glow {
+  /* The face: light falls on it from the key's corner and it is darker towards the other one. */
+  background: radial-gradient(min(130%, 760px) min(120%, 420px) at calc(50% - 50% * var(--x)) calc(50% - 50% * var(--y)), var(--glass-sheen), transparent 72%),
+    linear-gradient(135deg, transparent 58%, var(--glass-shade));
   box-shadow: inset calc(2px * var(--x)) calc(3px * var(--y)) 8px -4px var(--glass-glow-key),
               inset calc(-2px * var(--x)) calc(-3px * var(--y)) 8px -4px var(--glass-glow-counter);
 }
 .glass__rim {
+  /* A bevel does not shine evenly: the light thins out along the edge, away from the two corners it falls on. */
+  --thin: linear-gradient(135deg, #000 4%, rgba(0,0,0,.42) 44%, rgba(0,0,0,.34) 60%, #000 100%);
+  -webkit-mask: var(--thin); mask: var(--thin);
   /* The lean, -1..1 × --glass-light-lean, widens the light on the side of the pointer and narrows it on the other. */
   --rim: var(--glass-rim-width); --lean-x: 0; --lean-y: 0;
   box-shadow: inset calc(var(--rim) * (var(--x) - var(--lean-x))) calc(var(--rim) * (var(--y) - var(--lean-y))) 0 -.5px var(--glass-rim-key),
@@ -81,5 +88,6 @@
   :root .glass > .glass__optic { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-solid); }
 }
 @media (prefers-contrast: more) {
-  :root .glass { box-shadow: 0 0 0 1px var(--glass-edge-contrast), var(--glass-shadow); }
+  :root .glass { box-shadow: 0 0 0 1px var(--glass-edge-contrast), var(--elevation, var(--glass-shadow)); }
+  .glass__rim { -webkit-mask: none; mask: none; }
 }

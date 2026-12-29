@@ -282,3 +282,54 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(await page.evaluate(() => [...document.querySelectorAll(".glass:not([data-flat])")].filter((el) => el.checkVisibility()).length)).toBeLessThanOrEqual(15);
   });
 }
+
+test("reminders: which ones, how long before and the quiet hours are saved, and other forms of the page do not get in the way", async ({ page }) => {
+  const sent = writes(page), form = page.getByRole("form", { name: "Nhắc hạn" }), pomodoro = page.getByRole("form", { name: "Pomodoro" });
+  await expect(page.getByText(/Nhắc chỉ hiện trong StudyOS/)).toBeVisible();
+  const tasks = form.getByRole("group", { name: "Nhắc trước, Task đến hạn" });
+  await expect(tasks.getByRole("button", { pressed: true })).toHaveText(["2 giờ", "1 ngày"]);
+  await expect(form.getByRole("switch", { name: "Phiên học đã xếp" })).not.toBeChecked();
+  for (const mark of ["2 giờ", "1 ngày"]) await tasks.getByRole("button", { name: mark, exact: true }).click();
+  await form.getByRole("button", { name: "Lưu nhắc hạn" }).click();
+  await expect(form.getByRole("alert").filter({ hasText: "Chọn ít nhất một mốc." })).toBeVisible();
+  await expect(tasks.getByRole("button", { name: "30 phút" })).toBeFocused();
+  expect(sent).toEqual([]);
+  await page.keyboard.press("Space");
+  await form.getByRole("switch", { name: "Giờ yên lặng" }).click();
+  await form.getByRole("textbox", { name: "Từ" }).fill("23:00");
+
+  await pomodoro.getByRole("textbox", { name: "Học (phút)" }).fill("0");
+  await pomodoro.getByRole("button", { name: "Lưu Pomodoro" }).click();
+  await expect(pomodoro).toContainText("Nhập số từ 1 đến 120.");
+  await pomodoro.getByRole("textbox", { name: "Học (phút)" }).fill("50");
+  await pomodoro.getByRole("button", { name: "Lưu Pomodoro" }).click();
+  await expect(pomodoro.getByRole("status")).toHaveText("Đã lưu.");
+  await form.getByRole("button", { name: "Lưu nhắc hạn" }).click();
+  await expect(form.getByRole("status")).toHaveText("Đã lưu.");
+  await nameBox(page).fill("Trần Bình");
+  await save(page).click();
+  await expect(profile(page).getByRole("status")).toHaveText("Đã lưu.");
+
+  await page.reload();
+  await expect(tasks.getByRole("button", { pressed: true })).toHaveText(["30 phút"]);
+  await expect(form.getByRole("textbox", { name: "Từ" })).toHaveValue("23:00");
+  await open(page, "/focus");
+  await page.getByRole("radio", { name: "Pomodoro" }).click();
+  await expect(page.getByText("Học 50 phút, nghỉ 5 phút.")).toBeVisible();
+});
+
+test("reminders changed elsewhere: what was chosen here stays, and the person decides", async ({ page }) => {
+  const form = page.getByRole("form", { name: "Nhắc hạn" });
+  await form.getByRole("switch", { name: "Lịch thi" }).click();
+  const { data } = await (await page.request.get("/api/v1/me")).json();
+  await page.route("**/api/v1/me", (route) => (route.request().method() === "GET" ? route.abort() : route.continue()));
+  const other = await page.request.patch("/api/v1/me", { data: { quietHours: { from: "21:00", to: "06:00" } }, headers: { origin: new URL(page.url()).origin, "Idempotency-Key": randomUUID(), "If-Match": `"${data.version}"` } });
+  expect(other.status()).toBe(200);
+  await page.unroute("**/api/v1/me");
+  await form.getByRole("button", { name: "Lưu nhắc hạn" }).click();
+  await expect(form).toContainText("Dữ liệu đã đổi ở nơi khác");
+  await expect(form.getByRole("switch", { name: "Lịch thi" })).not.toBeChecked();
+  await form.getByRole("button", { name: "Giữ nội dung của tôi" }).click();
+  await form.getByRole("button", { name: "Lưu nhắc hạn" }).click();
+  await expect(form.getByRole("status")).toHaveText("Đã lưu.");
+});

@@ -28,8 +28,8 @@ export function HubList() {
   return (
     <>
       <PageHeader title="Nhóm" actions={<>
-        <Button onClick={() => setEntering(true)}>Nhập mã mời</Button>
-        <Button variant="primary" disabled={!items} onClick={() => setCreating(true)}><Plus aria-hidden />Tạo nhóm</Button>
+        <Button data-guide-id="hub-code" onClick={() => setEntering(true)}>Nhập mã mời</Button>
+        <Button data-guide-id="hub-create" variant="primary" disabled={!items} onClick={() => setCreating(true)}><Plus aria-hidden />Tạo nhóm</Button>
       </>} />
       <ScrollPanel ref={panel} below="actions" label="Danh sách nhóm">
         {!items ? (hubs.error ? (
@@ -68,8 +68,8 @@ function Deleted({ hub, returnFocus }: { hub: DeletedHubDTO; returnFocus: React.
     <li className="flex flex-wrap items-center gap-3 rounded-2xl bg-(--flat-chip) p-3">
       <HubIcon hub={hub} />
       <div className="min-w-[180px] flex-1">
-        <p className="text-[15px] font-semibold wrap-anywhere">{hub.name}</p>
-        <p className="text-[13px] text-(--text-2)">
+        <p className="text-[0.9375rem] font-semibold wrap-anywhere">{hub.name}</p>
+        <p className="text-[0.8125rem] text-(--text-2)">
           {hub.reason === "vote" ? "Bị xóa bằng biểu quyết, nên cần biểu quyết để khôi phục." : "Vào thùng rác khi bạn, người cuối cùng, rời đi."} Bị xóa hẳn lúc {when(hub.purgeAfter)}.
         </p>
       </div>

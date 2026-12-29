@@ -2,34 +2,41 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ChevronLeft, CircleAlert, Ellipsis, Pencil, SearchX, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/shared/http/client";
 import { isCode, messageOf } from "@/shared/http/problems";
 import { useSaveKey } from "@/shared/http/useSaveKey";
+import { dayLabel, localParts } from "@/shared/time/local";
+import { useNow } from "@/shared/time/useNow";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { ConfirmDelete } from "@/shared/ui/ConfirmDelete";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { IconButton } from "@/shared/ui/IconButton";
 import { Menu, MenuItem } from "@/shared/ui/Menu";
+import { Tabs } from "@/shared/ui/Segmented";
 import { PageHeader } from "@/shared/ui/shell/PageHeader";
+import { usePerson } from "@/shared/ui/shell/Shell";
 import { Skeleton } from "@/shared/ui/Skeleton";
 import { toast } from "@/shared/ui/Toast";
-import { SUBJECTS, useSemesters, useSubjects } from "../queries";
+import { SUBJECTS, useSemesters, useSubjects, useSubjectsOverview } from "../queries";
 import type { SemesterDTO, SubjectDTO } from "../service";
 import { SubjectIcon } from "./SubjectIcon";
 import { SubjectSheet } from "./SubjectSheet";
-import { TopicList } from "./TopicList";
+import { TopicTree } from "./TopicTree";
 
 const Back = () => <ButtonLink href="/subjects"><ChevronLeft aria-hidden />Tất cả môn</ButtonLink>;
 
-/** /subjects/:id. `children` is what other modules have to show about the subject, such as its tasks. */
-export function SubjectPage({ id, children }: { id: string; children?: ReactNode }) {
+/** What other modules have to show about the subject: its tasks in the wide column, `children` in the narrow one, and its scores. */
+interface Parts { tasks: ReactNode; grades: ReactNode; children: ReactNode }
+
+/** /subjects/:id, and its scores at ?tab=grades. */
+export function SubjectPage({ id, ...parts }: Parts & { id: string }) {
   const subjects = useSubjects(), semesters = useSemesters();
   const subject = subjects.data?.find((s) => s.id === id);
   const problem = (!subjects.data && subjects.error) || (!semesters.data && semesters.error);
-  if (subject && semesters.data) return <Loaded subject={subject} subjects={subjects.data!} semesters={semesters.data}>{children}</Loaded>;
+  if (subject && semesters.data) return <Loaded subject={subject} subjects={subjects.data!} semesters={semesters.data} {...parts} />;
   return (
     <>
       <PageHeader title="Môn học" actions={<Back />} />
@@ -45,7 +52,8 @@ export function SubjectPage({ id, children }: { id: string; children?: ReactNode
   );
 }
 
-function Loaded({ subject, subjects, semesters, children }: { subject: SubjectDTO; subjects: SubjectDTO[]; semesters: SemesterDTO[]; children?: ReactNode }) {
+function Loaded({ subject, subjects, semesters, tasks, grades, children }: Parts & { subject: SubjectDTO; subjects: SubjectDTO[]; semesters: SemesterDTO[] }) {
+  const home = `/subjects/${subject.id}`, scores = `${home}?tab=grades`, onScores = useSearchParams().get("tab") === "grades";
   const cache = useQueryClient(), router = useRouter(), saveKey = useSaveKey();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -83,25 +91,24 @@ function Loaded({ subject, subjects, semesters, children }: { subject: SubjectDT
           <MenuItem icon={<Trash2 aria-hidden />} danger onSelect={() => setDeleting(true)}>Xóa môn học</MenuItem>
         </Menu>
       </>} />
-      <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
-        <div className="grid gap-4 lg:gap-6">
-          <Card aria-label="Thông tin môn học">
-            <div className="flex items-center gap-3">
-              <SubjectIcon color={subject.color} />
-              <div className="min-w-0">
-                <p className="font-semibold wrap-anywhere">{subject.name}</p>
-                <p className="text-[13px] wrap-anywhere text-(--text-2)">{semesters.find(({ id }) => id === subject.semesterId)?.name}{subject.archivedAt && " · Đã lưu trữ"}</p>
+      <div className="grid gap-4 lg:gap-6">
+        <Tabs label="Phần của môn học" current={onScores ? scores : home} className="w-full max-w-[320px]" tabs={[{ href: home, label: "Tổng quan" }, { href: scores, label: "Điểm" }]} />
+        {onScores ? grades : (
+          <>
+            <About subject={subject} semester={semesters.find(({ id }) => id === subject.semesterId)?.name} />
+            <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr] lg:gap-6">
+              <div className="grid min-w-0 gap-4 lg:gap-6">
+                {tasks}
+                <TopicTree subjectId={subject.id} />
               </div>
+              {children}
             </div>
-            {subject.notes && <p className="mt-3 text-sm wrap-anywhere whitespace-pre-line">{subject.notes}</p>}
-          </Card>
-          <TopicList subjectId={subject.id} />
-        </div>
-        {children}
+          </>
+        )}
       </div>
       <SubjectSheet open={editing} onOpenChange={setEditing} subject={subject} subjects={subjects} semesters={semesters} />
       <ConfirmDelete open={deleting} onOpenChange={setDeleting} title="Xóa môn học này?" version={subject.version}
-        description={`“${subject.name}” cùng các chủ đề và bảng điểm sẽ bị xóa, không khôi phục được. Task và sự kiện của môn vẫn còn, nhưng không còn thuộc môn nào. Nếu chỉ muốn ẩn môn, hãy lưu trữ.`}
+        description={`“${subject.name}” cùng các chương, bài và bảng điểm sẽ bị xóa, không khôi phục được. Task và sự kiện của môn vẫn còn, nhưng không còn thuộc môn nào. Nếu chỉ muốn ẩn môn, hãy lưu trữ.`}
         run={async (opts) => {
           await api("DELETE", `/subjects/${subject.id}`, undefined, opts);
           deleted.current = true;
@@ -111,5 +118,34 @@ function Loaded({ subject, subjects, semesters, children }: { subject: SubjectDT
         }}
         reload={() => cache.invalidateQueries({ queryKey: SUBJECTS })} />
     </>
+  );
+}
+
+/** The subject in one band: its semester and notes, what is left to do, and what comes next. */
+function About({ subject, semester }: { subject: SubjectDTO; semester?: string }) {
+  const overview = useSubjectsOverview().data, own = overview?.find(({ subjectId }) => subjectId === subject.id);
+  const { timezone } = usePerson(), today = localParts(useNow(), timezone).date;
+  const when = (startAt: string) => { const { date, time } = localParts(startAt, timezone); return `${dayLabel(date, today)}, ${time}`; };
+  const { done = 0, total = 0, nextClass, nextExam } = own ?? {};
+  const facts = [
+    ["Task", total ? (total === done ? `Xong cả ${total}` : `Còn ${total - done} trên ${total}`) : "Chưa có"],
+    ["Buổi học tới", nextClass ? when(nextClass.startAt) : "Chưa có trong 2 tuần"],
+    ["Kỳ thi tới", nextExam ? when(nextExam.startAt) : "Chưa có trong 2 tuần"],
+  ];
+  return (
+    <Card aria-label="Thông tin môn học" className="flex flex-wrap items-center gap-x-8 gap-y-4">
+      <div className="flex min-w-0 flex-[1_1_240px] items-center gap-3">
+        <SubjectIcon color={subject.color} />
+        <div className="min-w-0">
+          <p className="font-semibold wrap-anywhere">{semester}{subject.archivedAt && " · Đã lưu trữ"}</p>
+          {subject.notes && <p className="text-[0.8125rem] wrap-anywhere whitespace-pre-line text-(--text-2)">{subject.notes}</p>}
+        </div>
+      </div>
+      {overview && (
+        <dl className="grid flex-[2_1_420px] gap-x-6 gap-y-2 sm:grid-cols-3">
+          {facts.map(([name, value]) => <div key={name} className="flex items-baseline justify-between gap-3 sm:block"><dt className="text-[0.8125rem] text-(--text-2)">{name}</dt><dd className="text-sm font-semibold">{value}</dd></div>)}
+        </dl>
+      )}
+    </Card>
   );
 }

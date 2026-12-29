@@ -11,7 +11,7 @@ import { OPEN, STATUS_NAMES, type TaskFilters as Filters } from "../queries";
 
 const ALL = "all", OPEN_VIEW = "open";
 const VIEWS = [
-  { value: OPEN_VIEW, label: "Chưa xong" }, { value: "overdue", label: "Quá hạn" },
+  { value: OPEN_VIEW, label: "Chưa xong" }, { value: "overdue", label: "Quá hạn" }, { value: "inbox", label: "Chưa phân loại" },
   ...TASK_STATUSES.map((status) => ({ value: status as string, label: STATUS_NAMES[status] })), { value: ALL, label: "Tất cả" },
 ];
 const START: Record<string, string> = { status: OPEN_VIEW, subject: ALL, view: "list" }; // not worth a place in the address
@@ -29,8 +29,8 @@ export function useTaskFilters() {
     window.history.replaceState(null, "", next.size ? `?${next}` : window.location.pathname);
   };
   const filters: Filters = {
-    q: q || undefined, subjectId: subject === ALL ? undefined : subject, overdue: view === "overdue" || undefined,
-    status: view === OPEN_VIEW ? OPEN : TASK_STATUSES.filter((status) => status === view),
+    q: q || undefined, subjectId: subject === ALL ? undefined : subject, overdue: view === "overdue" || undefined, inbox: view === "inbox" || undefined,
+    status: view === OPEN_VIEW || view === "inbox" ? OPEN : TASK_STATUSES.filter((status) => status === view),
   };
   if (!filters.status!.length) delete filters.status;
   return { board, view, subject, q, filters, set, active: (view !== OPEN_VIEW && !board) || subject !== ALL || q !== "" };

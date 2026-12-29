@@ -20,7 +20,7 @@ export interface ButtonProps extends ComponentPropsWithRef<"button"> {
 /** The size and shape that Button and ButtonLink share. */
 const shape = (size: ButtonProps["size"], className?: string) =>
   cn("inline-flex h-9 shrink-0 items-center justify-center rounded-full px-4 text-sm font-semibold whitespace-nowrap select-none",
-    size === "touch" ? "h-11 px-5 text-[15px]" : "pointer-coarse:h-11", className);
+    size === "touch" ? "h-11 px-5 text-[0.9375rem]" : "pointer-coarse:h-11", className);
 const CONTENT = "inline-flex items-center gap-1.5 [&_svg]:size-4 [&_svg]:shrink-0";
 
 export function Button({ variant = "glass", size = "md", loading = false, disabled, type = "button", className, style,
@@ -45,8 +45,8 @@ export function Button({ variant = "glass", size = "md", loading = false, disabl
 
   if (solid || scope === "inside") {
     const fill = disabled ? "bg-(--flat-trough) text-foreground"
-      : variant === "primary" ? "bg-primary text-primary-foreground"
-      : solid ? "bg-destructive text-destructive-foreground"
+      : variant === "primary" ? "gel gel--accent"
+      : solid ? "gel bg-destructive text-destructive-foreground"
       : variant === "danger" ? "bg-(--flat-chip) text-(--glass-danger-ink)"
       : "bg-(--flat-chip) text-foreground";
     return <button {...props} style={style} className={cn("glass--press flat-button relative", fill, classes)}>{content}</button>;
@@ -73,7 +73,7 @@ export function ButtonLink({ variant = "glass", size = "md", className, children
   const classes = shape(size, className);
   const content = <span className={CONTENT}>{children}</span>;
   if (variant === "primary" || scope === "inside") {
-    const fill = variant === "primary" ? "bg-primary text-primary-foreground" : "bg-(--flat-chip) text-foreground";
+    const fill = variant === "primary" ? "gel gel--accent" : "bg-(--flat-chip) text-foreground";
     return <Link {...rest} className={cn("glass--press flat-button relative", fill, classes)}>{content}</Link>;
   }
   return <Glass {...rest} as={Link} material="clear" radius={999} interactive className={classes}>{content}</Glass>;

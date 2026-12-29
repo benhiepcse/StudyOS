@@ -61,7 +61,7 @@ async function week() {
 describe("GET /calendar", () => {
   it("gộp bốn nguồn, mỗi mục đủ thông tin để vẽ và sửa, xếp theo giờ", async () => {
     const { user, math, physics, task, block, series, exam, meeting } = await week();
-    const none = { endAt: null, subjectId: null, color: null, location: null, moved: false, conflict: null, completed: false, taskId: null, hubTaskId: null, hub: null, originalDate: null, timezone: null };
+    const none = { endAt: null, subjectId: null, color: null, location: null, moved: false, conflict: null, completed: false, taskId: null, hubTaskId: null, hub: null, originalDate: null, timezone: null, studyPlanId: null, studyKind: null };
     expect(await calendar(user)).toEqual([
       { ...none, key: `series:${series.id}:2030-01-09`, kind: "class", source: "series", sourceId: series.id, version: 1, title: "Toán",
         startAt: "2030-01-09T00:00:00.000Z", endAt: "2030-01-09T02:00:00.000Z", subjectId: math.id, color: "tasks", location: "A1",

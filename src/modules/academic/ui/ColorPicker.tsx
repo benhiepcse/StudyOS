@@ -13,7 +13,7 @@ export function ColorPicker({ value, onValueChange }: { value: SubjectColor; onV
   const id = useId();
   return (
     <div>
-      <p id={id} className="mb-1.5 text-[13px] font-semibold">Màu: <span className="font-normal">{COLORS.find(([color]) => color === value)![1]}</span></p>
+      <p id={id} className="mb-1.5 text-[0.8125rem] font-semibold">Màu: <span className="font-normal">{COLORS.find(([color]) => color === value)![1]}</span></p>
       <R.Root aria-labelledby={id} value={value} onValueChange={(color) => onValueChange(color as SubjectColor)} className="grid grid-cols-6 justify-items-center gap-y-1">
         {COLORS.map(([color, name]) => (
           <R.Item key={color} value={color} aria-label={name} className="grid size-11 place-items-center rounded-full">

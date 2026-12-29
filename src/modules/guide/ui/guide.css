@@ -1,0 +1,17 @@
+/* Nothing on the page can be pressed while it is being shown. The dimming is the shadow of the lit part. */
+.tour__page { position: fixed; inset: 0; z-index: var(--z-overlay); }
+.tour__spot {
+  position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: var(--z-overlay); pointer-events: none;
+  box-shadow: 0 0 0 200vmax var(--glass-dim); animation: tour-fade var(--time-quick) ease-out;
+}
+.tour__spot[data-on] {
+  outline: 2px solid var(--primary); 
+  transition: left var(--time-press) var(--ease-slide), top var(--time-press) var(--ease-slide), width var(--time-press) var(--ease-slide), height var(--time-press) var(--ease-slide);
+}
+.tour__panel {
+  position: fixed; left: 0; top: 0; z-index: var(--z-overlay); width: min(400px, calc(100vw - 24px)); outline: none;
+  transition: translate var(--time-press) var(--ease-slide); animation: tour-fade var(--time-quick) ease-out;
+}
+@keyframes tour-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tour__spot[data-on], .tour__panel { transition: none; } }
+@media (forced-colors: active) { .tour__spot[data-on] { outline: 3px solid Highlight; } }

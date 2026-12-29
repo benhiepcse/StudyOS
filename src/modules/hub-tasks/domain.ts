@@ -38,6 +38,7 @@ export type HubTaskDTO = {
   /** Bao nhiêu task trong `waitsFor` chưa xong. Task đang làm mà số này lớn hơn 0 thì cảnh báo, không cấm. */
   openDeps: number;
   linkCount: number;
+  fileCount: number;
   commentCount: number;
   createdBy: string | null;
   createdAt: string;
@@ -100,6 +101,10 @@ export type HubCalendarDTO = {
 export type ChecklistItemDTO = { id: string; title: string; done: boolean };
 /** `url` luôn là `http:` hoặc `https:`. Server không bao giờ tải nó. */
 export type LinkDTO = { id: string; url: string; title: string; createdAt: string };
+/** `uploadedBy` null khi tài khoản đã xóa. `taskId` null là file chung của Hub. */
+export type FileDTO = { id: string; name: string; size: number; uploadedBy: string | null; createdAt: string; taskId: string | null; taskTitle: string | null };
+/** Link chung của Hub, cũ trước; mọi file của Hub kể cả trong task, mới trước. `used`: số byte đã chiếm, gồm cả file của task trong thùng rác. */
+export type DocsDTO = { links: LinkDTO[]; files: FileDTO[]; used: number };
 /** `authorId` null khi tài khoản đã xóa. */
 export type CommentDTO = { id: string; authorId: string | null; body: string; createdAt: string; editedAt: string | null; version: number };
 
@@ -108,6 +113,7 @@ export type HubTaskDetailDTO = HubTaskDTO & {
   hubId: string;
   checklist: ChecklistItemDTO[];
   links: LinkDTO[];
+  files: FileDTO[];
   comments: CommentDTO[];
   history: ActivityDTO[];
 };

@@ -3,6 +3,7 @@
 import * as S from "@radix-ui/react-switch";
 import { useId, useRef, useState, type ComponentPropsWithRef, type PointerEvent, type ReactNode } from "react";
 import { Glass } from "../glass/Glass";
+import { speedOf, thrown, type Sample } from "./sheetDrag";
 import { cn, joinIds } from "./utils";
 import "./controls.css";
 
@@ -20,6 +21,7 @@ export function Switch({ label, hint, id, disabled, className, "aria-describedby
   const switchId = id ?? own;
   const start = useRef<number | null>(null);
   const moved = useRef(false);
+  const samples = useRef<Sample[]>([]);
   const [knob, setKnob] = useState<number | null>(null); // px from the off side while pressed
 
   const isOn = (e: PointerEvent) => e.currentTarget.getAttribute("aria-checked") === "true";
@@ -33,23 +35,27 @@ export function Switch({ label, hint, id, disabled, className, "aria-describedby
       {/* As high as the row, and with the gap inside it, so all of that can be pressed. */}
       <label htmlFor={switchId} className="flex min-w-0 flex-1 flex-col justify-center self-stretch pr-4 text-sm">
         <span>{label}</span>
-        {hint && <span id={`${switchId}-hint`} className="block text-[13px] text-(--text-2)">{hint}</span>}
+        {hint && <span id={`${switchId}-hint`} className="block text-[0.8125rem] text-(--text-2)">{hint}</span>}
       </label>
       <S.Root {...rest} id={switchId} disabled={disabled} aria-describedby={joinIds(describedBy, hint && `${switchId}-hint`)}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           start.current = e.clientX;
+          samples.current = [{ at: e.timeStamp, y: e.clientX }];
           setKnob(positionOf(e));
         }}
         onPointerMove={(e) => {
           if (start.current === null) return;
           if (Math.abs(e.clientX - start.current) > 3) moved.current = true;
+          samples.current.push({ at: e.timeStamp, y: e.clientX });
           setKnob(positionOf(e));
         }}
         onPointerUp={(e) => {
           if (start.current === null) return;
-          const end = positionOf(e) > TRAVEL / 2;
+          // A flick counts for where it was going. The way is short, so it slows down five times as fast as a sheet.
+          const flick = Math.abs(e.clientX - start.current) > 6 ? thrown(speedOf(samples.current, e.timeStamp)) / 5 : 0;
+          const end = positionOf(e) + flick > TRAVEL / 2;
           release();
           if (moved.current && end !== isOn(e)) e.currentTarget.click();
         }}

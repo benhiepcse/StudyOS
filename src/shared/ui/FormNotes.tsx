@@ -21,7 +21,7 @@ export function FormNotes({ form }: { form: EditForm }) {
           </div>
         )}
       </div>
-      <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{form.failure}</p>
+      <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{form.failure}</p>
     </>
   );
 }

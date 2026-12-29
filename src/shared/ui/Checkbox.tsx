@@ -17,7 +17,7 @@ export function Checkbox({ label, id, disabled, className, ...rest }: CheckboxPr
   return (
     <div className={cn("flex min-h-7 items-center pointer-coarse:min-h-11", disabled && "opacity-40", className)}>
       <C.Root {...rest} id={boxId} disabled={disabled}
-        className="press-area [--row:28px] group control-edge size-[18px] shrink-0 rounded-[5px] bg-(--flat-chip) text-primary-foreground not-data-[state=unchecked]:bg-primary not-data-[state=unchecked]:after:hidden">
+        className="press-area [--row:28px] group control-edge size-[18px] shrink-0 recess rounded-[6px] bg-(--flat-chip) text-primary-foreground not-data-[state=unchecked]:bg-primary not-data-[state=unchecked]:shadow-none! not-data-[state=unchecked]:after:hidden">
         <C.Indicator className="grid size-full place-items-center">
           <Check aria-hidden strokeWidth={3} className="size-3.5 group-data-[state=indeterminate]:hidden" />
           <Minus aria-hidden strokeWidth={3} className="hidden size-3.5 group-data-[state=indeterminate]:block" />

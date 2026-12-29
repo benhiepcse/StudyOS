@@ -14,6 +14,8 @@ const FAILED_MS = [1000, 3000];
 const POLL_MS = 60_000;
 /** Xin token mới sớm hơn hạn chừng này. */
 const TOKEN_MARGIN_S = 60;
+/** Cả nhóm sửa liên tục thì tín hiệu tới dồn dập: tín hiệu đầu được xử lý ngay, các tín hiệu sau gộp lại mỗi khoảng này. */
+const GAP_MS = 1500;
 const MAX_BACKOFF_MS = 30_000;
 
 type Options = {
@@ -21,7 +23,7 @@ type Options = {
   /** `syncRev` mà server đọc lúc dựng trang, để thay đổi xảy ra trước khi kênh mở không bị bỏ sót. */
   rev: number;
   /** Dữ liệu đã đổi, ở máy này hoặc máy khác. Chỉ tải lại dữ liệu đang xem; không đụng vào chữ đang gõ trong form. */
-  onChange: () => void;
+  onChange: (state: SyncState) => void;
   /** Trình duyệt này đã sang tài khoản khác. Việc đồng bộ đã tự dừng. */
   onOtherPerson: () => void;
   get?: <T>(path: string) => Promise<T>;
@@ -84,7 +86,7 @@ export function startSync({ userId, rev, onChange, onOtherPerson, get = (path) =
           }
           if (state.syncRev !== seen) {
             seen = state.syncRev;
-            queueMicrotask(onChange); // lỗi của nơi gọi phải hiện ra như lỗi của nó, không bị nuốt ở đây
+            queueMicrotask(() => onChange(state)); // lỗi của nơi gọi phải hiện ra như lỗi của nó, không bị nuốt ở đây
           }
           if (state.syncRev >= wanted || !left) break;
           await new Promise((done) => setTimeout(done, STALE_MS));
@@ -97,6 +99,22 @@ export function startSync({ userId, rev, onChange, onOtherPerson, get = (path) =
     } finally {
       running = false;
     }
+  }
+
+  let heardAt = -Infinity;
+  let gathering = false;
+  function signal(rev: number) {
+    wanted = Math.max(wanted, rev);
+    if (gathering) return;
+    const read = () => {
+      gathering = false;
+      heardAt = Date.now();
+      void check(wanted);
+    };
+    const wait = heardAt + GAP_MS - Date.now();
+    if (wait <= 0) return read();
+    gathering = true;
+    later(wait, read);
   }
 
   // Kênh tín hiệu --------------------------------------------------------------------
@@ -128,7 +146,7 @@ export function startSync({ userId, rev, onChange, onOtherPerson, get = (path) =
     if (stopped) return;
     socket
       .channel(`user:${userId}`, { config: { private: true } })
-      .on("broadcast", { event: "sync" }, ({ payload }) => void check(Number(payload.sync_rev) || 0))
+      .on("broadcast", { event: "sync" }, ({ payload }) => signal(Number(payload.sync_rev) || 0))
       .subscribe((state) => {
         if (stopped) return;
         if (state === "SUBSCRIBED") {

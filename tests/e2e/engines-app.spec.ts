@@ -34,7 +34,7 @@ test("every screen loads, fits and can be read, and quick add saves", async ({ p
     await page.emulateMedia({ colorScheme });
     for (const [width, height] of [[360, 780], [1440, 900]] as const) {
       await page.setViewportSize({ width, height });
-      for (const path of ["/dashboard", "/today", "/week", "/calendar?view=week", "/calendar?view=agenda", "/inbox", "/tasks", `/tasks/${task.id}`, "/subjects", `/subjects/${subject.id}`, "/settings",
+      for (const path of ["/dashboard", "/today", "/week", "/calendar?view=week", "/calendar?view=agenda", "/notes", "/tasks", `/tasks/${task.id}`, "/subjects", `/subjects/${subject.id}`, "/settings",
         "/hubs", ...["members", "votes", "activity"].map((tab) => `/hubs/${hub.id}?tab=${tab}`), `/join/${code}`]) {
         const where = `${path} ${width} ${colorScheme}`;
         await open(page, path);
@@ -47,17 +47,18 @@ test("every screen loads, fits and can be read, and quick add saves", async ({ p
       }
     }
   }
-  await page.getByRole("button", { name: /^Thông báo, 3 chưa đọc/ }).click();
+  await page.getByRole("button", { name: /^Thông báo, \d+ chưa đọc/ }).click();
   const bell = page.getByRole("dialog", { name: "Thông báo" });
-  await expect(bell.getByRole("listitem")).toHaveCount(3);
+  // Another server on the same database can send reminders about the task as well.
+  await expect.poll(() => bell.getByRole("listitem").count()).toBeGreaterThanOrEqual(3);
   expect(tooLow(await contrastOnScreen(page, "[role=dialog]"), "bell")).toEqual([]);
   await bell.getByRole("link", { name: /Biểu quyết mới: đưa Chi/ }).click();
   await page.getByRole("button", { name: "Không đồng ý", exact: true }).click();
   await page.getByText(/^Xem các phiếu/).click(); // two voters: one "no" decides it, and it moves to the history
   await expect(page.getByText("Không đồng ý (1)")).toBeVisible();
-  await open(page, "/inbox");
+  await open(page, "/tasks?status=inbox");
   await page.getByRole("button", { name: "Thêm nhanh" }).locator("visible=true").click();
-  await page.getByLabel("Tên task").fill("Mua vở");
+  await page.getByLabel("Tên task", { exact: true }).fill("Mua vở");
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-row]").filter({ hasText: "Mua vở" })).toBeVisible();
   expect(errors).toEqual([]);

@@ -17,7 +17,7 @@ export function VoteCard({ vote, children }: { vote: VoteDTO; children?: ReactNo
   const opener = !vote.openedBy ? "Thành viên đã rời" : vote.openedBy.id === me ? "Bạn" : vote.openedBy.name;
   const names = (list: VoteDTO["ballots"]) => list.map(({ userId, name }) => (userId === me ? "Bạn" : name)).join(", ");
   const ballots = (
-    <ul className="grid gap-1 text-[13px]">
+    <ul className="grid gap-1 text-[0.8125rem]">
       <Voters icon={<CircleCheck className="text-(--glass-success-ink)" />} label={`Đồng ý (${count.yes.length})`} names={names(count.yes)} />
       <Voters icon={<CircleX className="text-(--glass-danger-ink)" />} label={`Không đồng ý (${count.no.length})`} names={names(count.no)} />
       <Voters icon={<CircleDashed className="text-(--text-2)" />} label={`Chưa bỏ phiếu (${count.waiting.length})`} names={names(count.waiting)} />
@@ -33,15 +33,15 @@ export function VoteCard({ vote, children }: { vote: VoteDTO; children?: ReactNo
     <article data-row="" aria-labelledby={`vote-${vote.id}`} className="grid gap-3 rounded-2xl bg-(--flat-chip) p-4 [--text-2:var(--text)]">
       <div>
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
-          <h3 id={`vote-${vote.id}`} className="min-w-0 text-[15px] leading-6 font-semibold wrap-anywhere">{voteTitle(vote.action, person)}</h3>
+          <h3 id={`vote-${vote.id}`} className="min-w-0 text-[0.9375rem] leading-6 font-semibold wrap-anywhere">{voteTitle(vote.action, person)}</h3>
           {outcome ? <Badge tone={outcome.tone}>{outcome.word}</Badge> : <Badge tone="progress">Còn {timeLeft(vote.closesAt, now)}</Badge>}
         </div>
-        <p className="mt-1 text-[13px] text-(--text-2)">{opener} mở lúc {when(vote.createdAt)}. {open ? `Kết thúc lúc ${when(vote.closesAt)}.` : `Kết thúc lúc ${when(vote.decidedAt ?? vote.closesAt)}.`}</p>
+        <p className="mt-1 text-[0.8125rem] text-(--text-2)">{opener} mở lúc {when(vote.createdAt)}. {open ? `Kết thúc lúc ${when(vote.closesAt)}.` : `Kết thúc lúc ${when(vote.decidedAt ?? vote.closesAt)}.`}</p>
       </div>
       {outcome ? (
         <>
           <p className="text-sm">{outcome.text}</p>
-          <details className="text-[13px]">
+          <details className="text-[0.8125rem]">
             <summary className="w-fit cursor-pointer rounded font-semibold pointer-coarse:py-2.5">Xem các phiếu ({count.yes.length} đồng ý, cần {vote.needed})</summary>
             <div className="mt-2">{ballots}</div>
           </details>
@@ -50,7 +50,7 @@ export function VoteCard({ vote, children }: { vote: VoteDTO; children?: ReactNo
         <>
           <p className="text-sm">{effectText(vote.action, person)}</p>
           <Progress label="Phiếu đồng ý" value={count.yes.length} max={vote.needed} valueText={`${count.yes.length}/${vote.needed} phiếu cần có`} />
-          <p className="text-[13px] text-(--text-2)">Cần {vote.needed} trong {count.voters} người có quyền bỏ phiếu đồng ý. Không đủ thì giữ nguyên, và 24 giờ sau mới đề nghị lại được.</p>
+          <p className="text-[0.8125rem] text-(--text-2)">Cần {vote.needed} trong {count.voters} người có quyền bỏ phiếu đồng ý. Không đủ thì giữ nguyên, và 24 giờ sau mới đề nghị lại được.</p>
           {ballots}
           {children}
         </>

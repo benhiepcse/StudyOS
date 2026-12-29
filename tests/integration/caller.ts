@@ -10,8 +10,9 @@ type Handlers = Partial<Record<string, RouteHandler>>;
 export function caller(actor: AsyncLocalStorage<string>, routes: Record<string, Handlers>) {
   async function call(user: string, method: string, path: string, body?: unknown, { version, key }: { version?: number; key?: string } = {}) {
     const segments = path.split("?")[0].split("/");
-    const id = routes[segments.join("/")] ? undefined : segments[2];
-    if (id) segments[2] = ":id";
+    const place = Math.max(2, segments.findIndex((one) => /^[\da-f-]{36}$/.test(one)));
+    const id = routes[segments.join("/")] ? undefined : segments[place];
+    if (id) segments[place] = ":id";
     const headers = new Headers();
     if (method !== "GET") headers.set("idempotency-key", key ?? randomUUID());
     if (version !== undefined) headers.set("if-match", `"${version}"`);

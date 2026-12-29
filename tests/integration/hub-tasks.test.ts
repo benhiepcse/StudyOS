@@ -133,7 +133,7 @@ describe("tạo, đọc, sửa", () => {
       id: expect.any(String), title: "Vẽ ERD", description: "Bản đầu", priority: "high", status: "todo", blockedReason: null,
       sprintId: sprint.id, dueAt: "2027-01-10T16:59:00.000Z", estimatedMin: 90, points: 3, plannedStartAt: null, plannedEndAt: null, needsReassignment: false,
       assignees: [{ userId: a, isPrimary: true, done: false }, { userId: b, isPrimary: false, done: false }],
-      labelIds: [], waitsFor: [], openDeps: 0, partsDone: 0, partsTotal: 0, linkCount: 0, commentCount: 0,
+      labelIds: [], waitsFor: [], openDeps: 0, partsDone: 0, partsTotal: 0, linkCount: 0, fileCount: 0, commentCount: 0,
       createdBy: b, createdAt: expect.any(String), completedAt: null, version: 1,
     });
     expect(sprint).toEqual({

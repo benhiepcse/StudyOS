@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
+import { addressOf } from "@/shared/auth/account";
 import { admin, cleanup } from "./helpers";
 
 const SCRIPT = fileURLToPath(new URL("../../scripts/user.mjs", import.meta.url));
@@ -60,6 +61,19 @@ describe("user:create", () => {
     expect((await signIn(email, passwords[0])).status).toBe(200);
   });
 
+  it("tạo bằng tên tài khoản: lệnh chỉ nhắc tới tên, và Auth lưu dưới địa chỉ riêng của app", async () => {
+    const [name] = newEmail().split("@"), short = name!.slice(0, 30).replace(/-$/, ""), address = addressOf(short);
+    try {
+      const { code, out, passwords } = run(["create", short, "Bình"]);
+      expect(code, out).toBe(0);
+      expect(out).toContain(`Đã tạo tài khoản ${short}\n`);
+      expect(out).not.toContain(address);
+      expect((await signIn(address, passwords[0])).status).toBe(200);
+    } finally {
+      await admin`delete from auth.users where email = ${address}`;
+    }
+  });
+
   it("email đã có → báo rõ, không in mật khẩu, không đổi gì", async () => {
     const email = newEmail();
     const [password] = run(["create", email, "An"]).passwords;
@@ -75,7 +89,7 @@ describe("user:create", () => {
 
   it("thiếu hoặc sai tham số, thiếu khóa → báo lỗi, không tạo gì", async () => {
     const email = newEmail();
-    for (const args of [[], ["create"], ["create", email], ["create", email, " "], ["create", "khong-phai-email", "An"], ["create", email, "x".repeat(81)], ["create", email, "An", "thừa"], ["delete", email]]) {
+    for (const args of [[], ["create"], ["create", email], ["create", email, " "], ["create", "tên có dấu", "An"], ["create", email, "x".repeat(81)], ["create", email, "An", "thừa"], ["delete", email]]) {
       expect(run(args).code, args.join(" ")).toBe(1);
     }
     expect(await row(email)).toBeUndefined();

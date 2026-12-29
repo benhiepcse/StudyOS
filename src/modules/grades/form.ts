@@ -1,4 +1,4 @@
-import { type Band, type BandsDTO, gradeOf, predict, type Prediction, type SubjectGradesDTO } from "./domain";
+import { type Band, type BandsDTO, type GradePart, gradeOf, predict, type Prediction, type SubjectGradesDTO } from "./domain";
 
 // Hàm thuần của bảng điểm và bảng mức điểm. Các ô giữ chữ như người dùng gõ.
 
@@ -64,8 +64,19 @@ export function liveResult(values: GradeValues, bands: Band[]): Prediction | nul
     return score === null ? null : gradeOf(score, bands);
   }
   if (!values.parts.length) return null;
-  if (values.parts.some(({ weight, score }) => weightProblem(weight) || scoreProblem(score))) return "wrong";
-  return predict(values.parts.map(({ weight, score }) => ({ weight: weightOf(weight) ?? 0, score: scoreOf(score) })), bands);
+  const parts = typedParts(values.parts);
+  return parts ? predict(parts, bands) : "wrong";
+}
+
+/** Các phần đang gõ, thành số. Null khi có ô chưa đúng. */
+export const typedParts = (parts: PartValues[]): GradePart[] | null =>
+  parts.some(({ weight, score }) => weightProblem(weight) || scoreProblem(score)) ? null
+    : parts.map(({ weight, score }) => ({ weight: weightOf(weight) ?? 0, score: scoreOf(score) }));
+
+/** Phần này góp bao nhiêu vào điểm tổng kết, hai chữ số lẻ. Null khi chưa đủ số. */
+export function shareOf(part: PartValues): string | null {
+  const one = typedParts([part])?.[0];
+  return one && one.score !== null && one.weight ? showNumber((one.weight * one.score) / 100) : null;
 }
 
 /** Tổng phần trăm đang có, và nói gì về nó. */

@@ -13,12 +13,12 @@ export function endOfPeriod(period: GoalPeriod, today: string, weekStart: number
   return addDays(addMonths(`${today.slice(0, 8)}01`, 1), -1);
 }
 
-/** Hai danh sách luôn được xếp, để chọn rồi bỏ chọn thì không phải là thay đổi: chỉ trường đã đổi mới được gửi. */
-export interface GoalValues { title: string; period: GoalPeriod; dueOn: string; subjectIds: string[]; taskIds: string[] }
+/** Các danh sách luôn được xếp, để chọn rồi bỏ chọn thì không phải là thay đổi: chỉ trường đã đổi mới được gửi. */
+export interface GoalValues { title: string; period: GoalPeriod; dueOn: string; subjectIds: string[]; taskIds: string[]; topicIds: string[] }
 
 export const readGoal = (goal: GoalDTO | null, today: string, weekStart: number): GoalValues => ({
   title: goal?.title ?? "", period: goal?.period ?? "week", dueOn: goal?.dueOn ?? endOfPeriod("week", today, weekStart),
-  subjectIds: [...goal?.subjectIds ?? []].sort(), taskIds: [...goal?.taskIds ?? []].sort(),
+  subjectIds: [...goal?.subjectIds ?? []].sort(), taskIds: [...goal?.taskIds ?? []].sort(), topicIds: [...goal?.topicIds ?? []].sort(),
 });
 
 export const goalProblems = ({ title, dueOn }: GoalValues): Record<string, string | undefined> => ({

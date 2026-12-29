@@ -33,7 +33,7 @@ describe("dashboard", () => {
     expect(await read(await newUser())).toEqual({
       today: { done: 0, total: 0 }, upcomingDeadlines: [], upcomingCount: 0, overdueCount: 0,
       week: { done: 0, total: 0, rate: null }, schedule: [],
-      days: ["07", "08", "09", "10", "11", "12", "13"].map((day) => ({ date: `2030-01-${day}`, classMin: 0, blockMin: 0 })), exams: [], subjects: [],
+      days: ["07", "08", "09", "10", "11", "12", "13"].map((day) => ({ date: `2030-01-${day}`, classMin: 0, blockMin: 0, studiedMin: 0 })), exams: [], subjects: [],
     });
   });
 

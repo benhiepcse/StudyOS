@@ -8,7 +8,7 @@ import { ApiError } from "@/shared/http/errors";
 import { Field } from "@/shared/ui/Field";
 import { AuthCard, AuthError, AuthSubmit, EnterApp, useAuthCard } from "./AuthCard";
 import { PasswordField } from "./PasswordField";
-import { EMAIL_SHAPE, emailProblem, fieldErrors, messageOf } from "./problems";
+import { ACCOUNT_SHAPE, accountProblem, fieldErrors, messageOf } from "./problems";
 
 /** `next` is the page the person wanted. The server decides whether it is one of ours. */
 export function SignInCard({ next }: { next?: string }) {
@@ -30,7 +30,7 @@ export function SignInCard({ next }: { next?: string }) {
     event.preventDefault();
     if (phase !== "idle") return;
     const typed = { email: email.current!.value, password: password.current!.value };
-    const found = { email: emailProblem(typed.email), password: typed.password ? undefined : "Nhập mật khẩu của bạn." };
+    const found = { email: accountProblem(typed.email), password: typed.password ? undefined : "Nhập mật khẩu của bạn." };
     if (found.email || found.password) return pointOut(found);
     setProblems({});
     setPhase("busy");
@@ -40,7 +40,7 @@ export function SignInCard({ next }: { next?: string }) {
       setPhase("ok");
     } catch (error) {
       setPhase("idle");
-      if (fieldErrors(error).email) return pointOut({ email: EMAIL_SHAPE });
+      if (fieldErrors(error).email) return pointOut({ email: ACCOUNT_SHAPE });
       const wrong = error instanceof ApiError && error.code === "INVALID_CREDENTIALS";
       const text = messageOf(error) + (wrong ? ". Kiểm tra lại, hoặc bấm “Quên mật khẩu?”." : "");
       setFailure((old) => ({ text, shown: true, wrong, attempt: old.attempt + 1 }));
@@ -59,7 +59,7 @@ export function SignInCard({ next }: { next?: string }) {
           <EnterApp to={person.next} open={phase === "in"} describedBy={helloId} />
         </>
       }>
-      <Field ref={email} label="Email" type="email" autoComplete="username" placeholder="ten@example.com" className="mb-3"
+      <Field ref={email} label="Tên tài khoản" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Ví dụ: minhanh" className="mb-3"
         error={problems.email} onInput={() => { setProblems((old) => ({ ...old, email: undefined })); clearFailure(); }} />
       <PasswordField ref={password} label="Mật khẩu" autoComplete="current-password" placeholder="Nhập mật khẩu"
         error={problems.password} aria-invalid={failure.wrong || undefined} aria-describedby={failure.shown ? errorId : undefined}

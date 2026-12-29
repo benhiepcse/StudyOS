@@ -30,17 +30,22 @@ export const BARS = ".top-bar, .tab-bar";
 /** The checks that every screen has to pass at one size: no sideways scrolling, the limit of glass, contrast and axe. */
 export async function looksRight(page: Page, where: string, scope = "body") {
   await page.waitForTimeout(250);
-  const { over, glass } = await page.evaluate(() => ({
-    over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    glass: [...document.querySelectorAll(".glass:not([data-flat])")].filter((el) => el.checkVisibility()).length,
-  }));
+  const { over, glass } = await page.evaluate(() => {
+    // The most that one screen shows at once, wherever the page is scrolled to. What stands still is always in view.
+    const stays = (el: Element | null): boolean => !!el && (["fixed", "sticky"].includes(getComputedStyle(el).position) || stays(el.parentElement));
+    const all = [...document.querySelectorAll(".glass:not([data-flat])")].filter((el) => el.checkVisibility());
+    const moving = all.filter((el) => !stays(el)).map((el) => el.getBoundingClientRect());
+    const inView = moving.map(({ top }) => moving.filter((box) => box.bottom > top && box.top < top + innerHeight).length);
+    return { over: document.documentElement.scrollWidth - document.documentElement.clientWidth, glass: all.length - moving.length + Math.max(0, ...inView) };
+  });
   expect(over, where).toBe(0);
   // Only at the height of a real screen: some checks make the page 2200 px high to measure a whole form at once.
   if (page.viewportSize()!.height <= 1000) expect(glass, where).toBeLessThanOrEqual(15);
   for (const amount of [0.5, 1, 2]) { // the clear end, the default and the tinted end
     await page.evaluate((value) => document.documentElement.style.setProperty("--glass-amount", String(value)), amount);
     if (scope !== "body") {
-      expect(tooLow(await contrastOnPage(page, scope), `${where} at ${amount}`)).toEqual([]);
+      // The page cannot be scrolled behind the tour, which stands still beside what it shows.
+      expect(tooLow(await (scope === ".tour__panel" ? contrastOnScreen : contrastOnPage)(page, scope), `${where} at ${amount}`)).toEqual([]);
       continue;
     }
     expect(tooLow(await contrastOnScreen(page, BARS), `${where} at ${amount}`)).toEqual([]);

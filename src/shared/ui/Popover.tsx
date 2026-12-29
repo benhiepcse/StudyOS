@@ -41,7 +41,7 @@ export function Popover({ trigger, title, hideTitle, description, doneLabel, ali
             className={cn("overlay z-(--z-overlay) w-[min(300px,calc(100vw-16px))] origin-(--radix-popover-content-transform-origin) outline-none", className)}>
             <div className="max-h-(--radix-popover-content-available-height) overflow-y-auto p-4">
               <h2 id={id} className={hideTitle ? "sr-only" : "text-sm font-semibold"}>{title}</h2>
-              {description && <p id={`${id}-text`} className="mt-0.5 text-[13px] text-(--text-2)">{description}</p>}
+              {description && <p id={`${id}-text`} className="mt-0.5 text-[0.8125rem] text-(--text-2)">{description}</p>}
               {children && <div className={cn("grid gap-2", !hideTitle && "mt-3")}>{children}</div>}
               {doneLabel && (
                 <div className="mt-3 flex justify-end">

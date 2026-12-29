@@ -57,7 +57,7 @@ export function HubSheet({ open, onOpenChange, hub, used = [], onSaved }: HubShe
       </>}>
       <form ref={form.formRef} id={id} noValidate className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Field label="Tên nhóm" autoComplete="off" maxLength={80} placeholder="Ví dụ: Đồ án Web" value={values.name} error={problems.name} onChange={(e) => set({ name: e.target.value })} />
-        <Textarea label="Mô tả" maxLength={500} placeholder="Nhóm này làm gì?" value={values.description} error={problems.description} onChange={(e) => set({ description: e.target.value })} />
+        <Textarea label="Mô tả" rows={5} maxLength={2000} placeholder="Nhóm này làm gì? Dán được link GitHub, Drive…" value={values.description} error={problems.description} onChange={(e) => set({ description: e.target.value })} />
         <ColorPicker value={values.color} onValueChange={(color) => set({ color })} />
         <FormNotes form={form} />
       </form>

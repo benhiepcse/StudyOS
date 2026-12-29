@@ -1,0 +1,41 @@
+/* The three columns of /notes in one panel, and the text of a note. Colours come from tokens.css. */
+
+.notes { display: grid; height: calc(100dvh - var(--shell-top) - var(--shell-bottom)); min-height: 22rem; overflow: clip; }
+.notes > * { min-width: 0; min-height: 0; }
+.notes > :is(.notes__folders, .notes__list) { border-right: 1px solid var(--separator); }
+@media (max-width: 767.98px) {
+  .notes { height: calc(100dvh - var(--shell-top) - var(--shell-bottom) - 60px); }
+  .notes[data-open] { height: calc(100dvh - var(--shell-top) - var(--shell-bottom) + 40px); }
+  .notes[data-open] > .notes__list, .notes:not([data-open]) > .notes__note { display: none; }
+  .notes > .notes__list { border-right: 0; }
+}
+@media (max-width: 1023.98px) { .notes > .notes__folders { display: none; } }
+@media (min-width: 768px) { .notes { grid-template-columns: 280px minmax(0, 1fr); } }
+@media (min-width: 1024px) { .notes { grid-template-columns: 216px 290px minmax(0, 1fr); } }
+
+.note-text .ProseMirror { min-height: 100%; padding-bottom: 6rem; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.6; caret-color: var(--primary); }
+.note-text .ProseMirror > * + * { margin-top: .35rem; }
+.note-text h1 { font-family: var(--font-title); font-size: 1.625rem; line-height: 1.3; font-weight: 800; letter-spacing: -.02em; }
+.note-text h2 { font-family: var(--font-title); font-size: 1.1875rem; line-height: 1.4; font-weight: 700; letter-spacing: -.01em; }
+.note-text .ProseMirror > * + :is(h1, h2) { margin-top: 1.1rem; }
+.note-text ul:not([data-type]) { list-style: disc; padding-left: 1.5rem; }
+.note-text ol { list-style: decimal; padding-left: 1.6rem; }
+.note-text li::marker { color: var(--text-2); }
+.note-text .is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: var(--text-2); pointer-events: none; }
+
+/* Things to tick off. The box is a round one, as wide as a finger needs. */
+.note-text ul[data-type="taskList"] { list-style: none; padding: 0; }
+.note-text ul[data-type="taskList"] ul[data-type="taskList"] { padding-left: .5rem; }
+.note-text ul[data-type="taskList"] > li { display: flex; gap: .625rem; align-items: flex-start; }
+.note-text ul[data-type="taskList"] > li > label { position: relative; flex: none; display: grid; height: 1.6rem; place-items: center; user-select: none; }
+.note-text ul[data-type="taskList"] > li > label::after { content: ""; position: absolute; inset: -4px -8px; } /* easier to hit */
+.note-text ul[data-type="taskList"] > li > div { flex: 1; min-width: 0; }
+.note-text input[type="checkbox"] {
+  position: relative; z-index: 1; appearance: none; display: grid; width: 1.25rem; height: 1.25rem; margin: 0; place-items: center; border: 1.5px solid var(--control-edge); border-radius: 50%;
+  cursor: pointer; transition: background-color var(--time-quick), border-color var(--time-quick), scale var(--time-press) var(--spring-press);
+}
+.note-text input[type="checkbox"]:active { scale: .88; }
+.note-text input[type="checkbox"]:checked { border-color: var(--primary); background: var(--primary); }
+.note-text input[type="checkbox"]:checked::after { content: ""; width: .3rem; height: .6rem; margin-top: -.12rem; rotate: 45deg; border: solid var(--on-primary); border-width: 0 2px 2px 0; }
+.note-text li[data-checked="true"] > div { color: var(--text-2); }
+@media (forced-colors: active) { .note-text input[type="checkbox"] { appearance: auto; } .note-text input[type="checkbox"]::after { content: none !important; } }

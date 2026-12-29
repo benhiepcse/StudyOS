@@ -15,17 +15,20 @@ const fields = {
   dueOn: localDate,
   subjectIds: ids("Chọn môn học."),
   taskIds: ids("Chọn task."),
+  /** Cả chương, mục hoặc bài: mọi task bên trong, gồm cả bài thêm sau. */
+  topicIds: ids("Chọn chương hoặc bài."),
 };
 
 /** Mục tiêu chưa có môn hay task nào vẫn lưu được; nó không tự hoàn thành. */
-export const newGoalInput = z.strictObject({ ...fields, subjectIds: fields.subjectIds.default([]), taskIds: fields.taskIds.default([]) });
+export const newGoalInput = z.strictObject({ ...fields, subjectIds: fields.subjectIds.default([]), taskIds: fields.taskIds.default([]), topicIds: fields.topicIds.default([]) });
 
-/** Trường không gửi thì giữ nguyên. `subjectIds` và `taskIds` thay cả danh sách. */
+/** Trường không gửi thì giữ nguyên. `subjectIds`, `taskIds` và `topicIds` thay cả danh sách. */
 export const goalPatch = z
   .strictObject(fields)
   .partial()
   // Lệnh sửa rỗng sẽ tăng phiên bản mà không đổi gì, làm thiết bị khác bị báo xung đột vô cớ.
   .refine((input) => Object.values(input).some((value) => value !== undefined), "Không có thay đổi nào để lưu.");
 
-export type NewGoalInput = z.output<typeof newGoalInput>;
+/** `topicIds` có giá trị mặc định nên được bỏ trống khi gọi thẳng service. */
+export type NewGoalInput = Omit<z.output<typeof newGoalInput>, "topicIds"> & { topicIds?: string[] };
 export type GoalPatch = z.output<typeof goalPatch>;

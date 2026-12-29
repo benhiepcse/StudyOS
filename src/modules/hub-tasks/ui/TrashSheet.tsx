@@ -30,7 +30,7 @@ function Trashed({ hubId }: { hubId: string }) {
   }
   return (
     <div ref={box} tabIndex={-1} className="grid gap-2 pb-2 outline-none">
-      <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{command.failure}</p>
+      <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{command.failure}</p>
       {!trash.data ? <QueryState what="thùng rác" error={trash.error} retry={trash.refetch} />
         : !trash.data.length ? <EmptyState icon={<Trash2 />} title="Thùng rác trống" />
         : (
@@ -39,7 +39,7 @@ function Trashed({ hubId }: { hubId: string }) {
               <li key={task.id} data-row className="flex items-center gap-3 border-b border-(--separator) py-2 last:border-0">
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-3 text-sm font-medium wrap-anywhere">{task.title}</p>
-                  <p className="text-[13px] text-(--text-2)">Xóa hẳn lúc {when(task.purgeAfter)}</p>
+                  <p className="text-[0.8125rem] text-(--text-2)">Xóa hẳn lúc {when(task.purgeAfter)}</p>
                 </div>
                 <Button aria-label={`Khôi phục ${task.title}`} disabled={command.busy} onClick={() => void restore(task)}>Khôi phục</Button>
               </li>

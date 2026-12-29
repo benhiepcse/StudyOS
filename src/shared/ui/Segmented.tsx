@@ -2,7 +2,7 @@
 
 import * as R from "@radix-ui/react-radio-group";
 import Link from "next/link";
-import { useEffect, useRef, useState, use, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, use, type CSSProperties, type ReactNode } from "react";
 import { Glass } from "../glass/Glass";
 import { GlassScope } from "../glass/scope";
 import { cn } from "./utils";
@@ -23,20 +23,17 @@ const SEGMENT = "relative flex min-w-0 items-center justify-center gap-1.5 round
 /** The track and the lens that travels to the choice at `index` of `count`. */
 function Track({ index, count, className, children, ...rest }: { index: number; count: number; className?: string; children: ReactNode }) {
   const onPage = use(GlassScope) === "page";
-  const [last, setLast] = useState({ index, toward: "right" });
-  if (last.index !== index) setLast({ index, toward: index > last.index ? "right" : "left" });
-
-  const share = 100 / count;
   const lens = {
-    left: `${index * share}%`, right: `${100 - (index + 1) * share}%`,
+    // Moved and never resized: a body of glass that changes its size has to draw its bend anew for every frame.
+    width: `${100 / count}%`, translate: `${index * 100}%`,
     // A chip's fill, so the choice shows on a calm track. Capped, or its label loses contrast at the tinted end.
     "--fill": "var(--flat-chip)", "--fill-scale": "min(var(--glass-amount, 1), 1.2)",
   } as CSSProperties;
   const content = (
     <span className="relative isolate grid h-full w-full auto-cols-fr grid-flow-col">
       {index >= 0 && (
-        <Glass as="span" material="interactive" interactive={false} radius={999} data-toward={last.toward} style={lens}
-          className="segmented__lens pointer-events-none absolute inset-y-0" />
+        <Glass as="span" material="interactive" interactive={false} radius={999} style={lens}
+          className="segmented__lens pointer-events-none absolute inset-y-0 left-0" />
       )}
       {children}
     </span>
@@ -44,7 +41,7 @@ function Track({ index, count, className, children, ...rest }: { index: number; 
   const track = cn("h-9 w-full rounded-full p-[3px] pointer-coarse:h-[50px]", className);
   return onPage
     ? <Glass material="frosted" radius={999} className={track} {...rest}>{content}</Glass>
-    : <div className={cn("bg-(--flat-trough)", track)} {...rest}>{content}</div>;
+    : <div className={cn("recess bg-(--flat-trough)", track)} {...rest}>{content}</div>;
 }
 
 /** Two to five short choices of which one is on. The selected one is a lens that travels. */
@@ -112,7 +109,7 @@ export function Strip<V extends string>({ label, options, value, onValueChange, 
       <StripTrack chosen={value}>
         {options.map((o) => (
           <R.Item key={o.value} value={o.value} disabled={o.disabled}
-            className={cn(STRIP_ITEM, "max-md:px-2.5 max-md:text-[13px] disabled:cursor-not-allowed disabled:opacity-40 data-[state=checked]:bg-(--flat-chip) data-[state=checked]:text-(--glass-accent-ink)")}>{o.label}</R.Item>
+            className={cn(STRIP_ITEM, "max-md:px-2.5 max-md:text-[0.8125rem] disabled:cursor-not-allowed disabled:opacity-40 data-[state=checked]:bg-(--flat-chip) data-[state=checked]:text-(--glass-accent-ink)")}>{o.label}</R.Item>
         ))}
       </StripTrack>
     </R.Root>

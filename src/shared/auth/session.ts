@@ -41,6 +41,34 @@ function clientIp(from: Headers): string | undefined {
   return ip && isIP(ip) ? ip : undefined;
 }
 
+type Answer = { body: string; status: number; headers: Headers };
+const checks = new Map<string, Promise<Answer>>();
+const checksUser = (input: RequestInfo | URL, init?: RequestInit) => (init?.method ?? "GET") === "GET" && /\/auth\/v1\/user$/.test(String(input));
+
+/**
+ * Mở một trang là khoảng mười yêu cầu cùng lúc với cùng một token. Chúng dùng chung một lần hỏi Auth, thay vì hỏi mười lần.
+ * Không giữ lại gì: lần hỏi vừa có câu trả lời thì yêu cầu kế tiếp lại hỏi, nên phiên bị thu hồi vẫn hết hiệu lực ngay.
+ */
+async function sharedCheck(url: string, init: RequestInit, signal: AbortSignal): Promise<Response> {
+  const headers = new Headers(init.headers), key = JSON.stringify([url, headers.get("authorization"), headers.get("apikey"), headers.get("sb-forwarded-for")]);
+  let asking = checks.get(key);
+  if (!asking) {
+    // Hạn riêng: người đầu tiên bỏ đi không được làm hỏng câu trả lời của những người khác.
+    asking = fetch(url, { ...init, signal: AbortSignal.timeout(API_LIMIT_MS) }).then(async (response) => ({ body: await response.text(), status: response.status, headers: response.headers }));
+    checks.set(key, asking);
+    const done = () => void checks.delete(key);
+    asking.then(done, done);
+  }
+  const gone = new Promise<never>((_, reject) => {
+    if (signal.aborted) reject(signal.reason);
+    else signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+  const { body, status, headers: got } = await Promise.race([asking, gone]);
+  const kept = new Headers(got);
+  for (const name of ["content-encoding", "content-length"]) kept.delete(name); // `body` đã được giải nén
+  return new Response(body, { status, headers: kept });
+}
+
 /** Client Auth của một yêu cầu. Nơi duy nhất khai báo thuộc tính của cookie phiên. */
 export function authClient(store: CookieStore, from: Headers, signal?: AbortSignal): SupabaseClient {
   const ip = clientIp(from);
@@ -57,8 +85,8 @@ export function authClient(store: CookieStore, from: Headers, signal?: AbortSign
     global: {
       headers: ip ? { "Sb-Forwarded-For": ip } : {},
       fetch: (input, init) => {
-        const signals = [signal, init?.signal].filter((one) => one != null);
-        return fetch(input, { ...init, signal: AbortSignal.any(signals) });
+        const any = AbortSignal.any([signal, init?.signal].filter((one) => one != null));
+        return checksUser(input, init) ? sharedCheck(String(input), init!, any) : fetch(input, { ...init, signal: any });
       },
     },
   });

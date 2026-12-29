@@ -5,7 +5,7 @@ import { planDays, shifted, showMinutes, weekDates } from "@/modules/calendar/pl
 
 const VN = "Asia/Ho_Chi_Minh", NY = "America/New_York";
 const block = (startAt: string, endAt: string, more: Partial<BlockDTO> = {}): BlockDTO =>
-  ({ id: startAt, taskId: "t", hubTaskId: null, hub: null, taskTitle: "Ôn tập", startAt, endAt, locked: false, displaced: false, conflict: null, version: 1, ...more });
+  ({ id: startAt, taskId: "t", hubTaskId: null, hub: null, taskTitle: "Ôn tập", startAt, endAt, locked: false, displaced: false, conflict: null, studyPlanId: null, studyKind: null, version: 1, ...more });
 const night = block("2026-12-22T16:00:00.000Z", "2026-12-22T18:00:00.000Z"); // 23:00 đến 01:00 ở Việt Nam
 const seen = (blocks: BlockDTO[], dates: string[], zone = VN) =>
   planDays(blocks, dates, zone).map(({ pieces, minutes }) => [pieces.map((p) => [p.minutes, p.before, p.after]), minutes]);

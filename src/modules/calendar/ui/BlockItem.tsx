@@ -11,6 +11,7 @@ const STATES = [
   { key: "displaced", Icon: Unplug, ink: "text-(--glass-danger-ink)", text: "Phiên này chưa có chỗ, chọn giờ khác", more: "Giờ cũ đã có phiên khác. Lưu lại đúng giờ cũ cũng được, nếu giờ đó đã trống. Phiên chưa tính vào tổng thời gian.", on: (b: BlockDTO) => b.displaced },
   { key: "late", Icon: CalendarX2, ink: "text-(--glass-danger-ink)", text: "Sau hạn của task", more: "Phiên kết thúc sau hạn. Dời phiên sớm hơn, hoặc đổi hạn của task.", on: (b: BlockDTO) => b.conflict === "DEADLINE_MOVED" },
   { key: "overlap", Icon: TriangleAlert, ink: "text-(--glass-warning-ink)", text: "Trùng lịch", more: "Có sự kiện hoặc buổi học vào giờ này.", on: (b: BlockDTO) => b.conflict === "OVERLAP" },
+  { key: "early", Icon: TriangleAlert, ink: "text-(--glass-warning-ink)", text: "Ôn trước khi học", more: "Bài này còn phiên học ở phía sau. Dời phiên ôn muộn hơn.", on: (b: BlockDTO) => b.conflict === "BEFORE_LEARNING" },
   { key: "locked", Icon: Lock, ink: "text-(--text-2)", text: "Đã khóa", more: "", on: (b: BlockDTO) => b.locked },
 ];
 
@@ -20,7 +21,7 @@ export function BlockStates({ block, explain }: { block: BlockDTO; explain?: boo
   return STATES.filter(({ key, on }) => on(block) && !(explain && key === "locked")).map(({ key, Icon, ink, text, more }) => (
     <span key={key} className="flex items-start gap-1 text-xs leading-4 font-medium">
       <Icon aria-hidden className={cn("mt-px size-3.5 shrink-0", ink)} />
-      <span className="min-w-0">{text}{explain && more && <span className="mt-0.5 block text-[13px] leading-[18px] font-normal text-(--text-2)">{more}</span>}</span>
+      <span className="min-w-0">{text}{explain && more && <span className="mt-0.5 block text-[0.8125rem] leading-[18px] font-normal text-(--text-2)">{more}</span>}</span>
     </span>
   ));
 }

@@ -305,9 +305,11 @@ Task chưa có ước lượng vào danh sách "chưa xếp" kèm nút chọn nh
 | STP-05 · P0 · Đợt 12 | Phiên luyện tập (trắc nghiệm, bài tập), bật hoặc tắt. App xếp giờ, người dùng tự chuẩn bị bài | Luyện chủ đề đã học trong hoặc trước ngày đó |
 | STP-06 · P0 · Đợt 12 | Kiểm tra khả thi | Thiếu giờ thì báo số giờ thiếu và cho chọn: thêm giờ, thêm ngày, bỏ bớt chủ đề |
 | STP-07 · P0 · Đợt 12 | Xem trước, chỉnh, xác nhận; tạo task và phiên trên lịch | Mỗi chủ đề là **một** task; ôn tổng là một task |
-| STP-08 · P0 · Đợt 12 | Theo dõi tiến độ | Hết giờ phiên không tự tính là đã học xong |
+| STP-08 · P0 · Đợt 12 | Theo dõi tiến độ theo từng chương | Hết giờ phiên không tự tính là đã học xong |
 | STP-09 · P0 · Đợt 12 | **Rebalance Plan** khi học chậm | Chỉ xếp lại phần chưa học; phần đã học giữ nguyên |
 | STP-10 · P0 · Đợt 12 | **Plan for Exam** từ lịch thi | Mọi phiên kết thúc trước giờ thi |
+
+> **Đã làm 27/12/2026.** Nội dung môn là cây Chương → Mục → Bài. Tạo kế hoạch gồm ba bước: Học gì, Khi nào, Xem trước. Có chín cách học sẵn, và lưu được mẫu của mình. Thiếu giờ thì app nói tuần nào thiếu bao nhiêu phút, kèm cách xử lý. Hôm nay và Tổng quan nhắc xếp lại khi lỡ từ hai phiên; trong trang của kế hoạch thì có nút Xếp lại ngay từ phiên đầu bị lỡ.
 
 ## 9.1 Cách chia giờ
 

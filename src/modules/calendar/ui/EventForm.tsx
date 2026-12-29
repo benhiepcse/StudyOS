@@ -77,7 +77,7 @@ function OneEvent({ open, onOpenChange, eventId, start }: EventFormProps) {
         loading={eventId && !event ? <LoadNote what="sự kiện" query={query} /> : undefined}>
         <Field label="Tên sự kiện" autoComplete="off" maxLength={200} placeholder="Ví dụ: Thi giữa kỳ Toán" value={values.title} error={problems.title} onChange={(e) => set({ title: e.target.value })} />
         <div>
-          <p aria-hidden className="mb-1.5 text-[13px] font-semibold">Loại</p>
+          <p aria-hidden className="mb-1.5 text-[0.8125rem] font-semibold">Loại</p>
           <Segmented label="Loại" options={KINDS} value={values.kind} onValueChange={pickKind} />
         </div>
         <SubjectSelect value={values.subjectId} error={problems.subjectId} onPick={(subjectId) => set({ subjectId })} />

@@ -46,17 +46,17 @@ function Invites({ hub }: { hub: HubDTO }) {
     <>
       <div className="grid gap-3">
         <div>
-          <p aria-hidden className="mb-1.5 text-[13px] font-semibold">Lời mời dùng được trong</p>
+          <p aria-hidden className="mb-1.5 text-[0.8125rem] font-semibold">Lời mời dùng được trong</p>
           <Segmented<Days> label="Lời mời dùng được trong" value={days} onValueChange={setDays} options={INVITE_DAYS.map((n) => ({ value: `${n}` as Days, label: `${n} ngày` }))} />
         </div>
         <Button variant="primary" loading={create.busy} onClick={add}>Tạo lời mời</Button>
-        <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{create.failure}</p>
-        <p role="status" className="text-[13px] font-medium empty:hidden">{said}</p>
+        <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{create.failure}</p>
+        <p role="status" className="text-[0.8125rem] font-medium empty:hidden">{said}</p>
       </div>
       {!usable ? <QueryState what="lời mời" error={invites.error} retry={invites.refetch} /> : (
         <section aria-labelledby="open-invites">
           <h3 id="open-invites" className="text-sm font-bold">Lời mời còn dùng được</h3>
-          {usable.length === 0 && <p className="mt-1 text-[13px] text-(--text-2)">Chưa có lời mời nào.</p>}
+          {usable.length === 0 && <p className="mt-1 text-[0.8125rem] text-(--text-2)">Chưa có lời mời nào.</p>}
           <ul ref={list} className="mt-2 grid gap-3 outline-none">
             {usable.map((invite) => <Invite key={invite.id} hubId={hub.id} invite={invite} list={list} onRevoked={() => setSaid("Đã thu hồi. Mã và link đó không dùng được nữa.")} />)}
           </ul>
@@ -86,7 +86,7 @@ function Invite({ hubId, invite, list, onRevoked }: { hubId: string; invite: Inv
   return (
     <li className="grid gap-2 rounded-2xl bg-(--flat-chip) p-3">
       <p className="font-mono text-sm break-all select-all">{invite.code}</p>
-      <p id={`invite-${invite.id}`} className="text-[13px] text-(--text-2)">{author && `${author} tạo. `}Còn {timeLeft(invite.expiresAt, now)}, đến {when(invite.expiresAt)}.</p>
+      <p id={`invite-${invite.id}`} className="text-[0.8125rem] text-(--text-2)">{author && `${author} tạo. `}Còn {timeLeft(invite.expiresAt, now)}, đến {when(invite.expiresAt)}.</p>
       <div className="flex flex-wrap gap-2">
         {(["link", "code"] as const).map((what) => (
           <Button key={what} aria-describedby={`invite-${invite.id}`} onClick={() => copy(what)}>

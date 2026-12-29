@@ -133,7 +133,7 @@ test("signed out, the link asks to sign in, comes back, says what the hub is, an
   await page.goto(`/join/${hub.code}`);
   await expect(page).toHaveURL(`/sign-in?next=%2Fjoin%2F${hub.code}`);
   await expect(page.locator("html.glass-frost-only, defs filter").first()).toBeAttached();
-  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Tên tài khoản").fill(email);
   await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
   await button(page, "Đăng nhập").click();
   await expect(page).toHaveURL(`/join/${hub.code}`, { timeout: 15_000 });

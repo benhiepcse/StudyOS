@@ -5,20 +5,21 @@ import { dayRange, minutesWithin } from "@/shared/time/range";
 import type { BlockDTO } from "./domain";
 
 /** Phần của một phiên nằm trong một ngày. */
-export interface Piece {
-  block: BlockDTO;
+type Planned = Pick<BlockDTO, "startAt" | "endAt" | "displaced">;
+export interface Piece<B extends Planned = BlockDTO> {
+  block: B;
   minutes: number;
   /** Phiên bắt đầu từ ngày hôm trước, hoặc còn kéo sang ngày hôm sau. */
   before: boolean;
   after: boolean;
 }
-export interface PlanDay { date: string; pieces: Piece[]; /** Không tính phiên chưa có chỗ. */ minutes: number }
+export interface PlanDay<B extends Planned = BlockDTO> { date: string; pieces: Piece<B>[]; /** Không tính phiên chưa có chỗ. */ minutes: number }
 
 /** Trộn hai bản Temporal là lỗi, nên chỉ polyfill đi vào `dayRange`; kiểu của hai bản giống nhau. */
 const rangeOf = (date: string, timezone: string) => dayRange(Temporal.PlainDate.from(date) as never, timezone);
 
 /** Phiên qua nửa đêm có mặt ở cả hai ngày, và mỗi ngày chỉ đếm phần của mình. */
-export function planDays(blocks: BlockDTO[], dates: string[], timezone: string): PlanDay[] {
+export function planDays<B extends Planned>(blocks: B[], dates: string[], timezone: string): PlanDay<B>[] {
   return dates.map((date) => {
     const range = rangeOf(date, timezone);
     const pieces = blocks.map((block) => ({
@@ -29,7 +30,7 @@ export function planDays(blocks: BlockDTO[], dates: string[], timezone: string):
   });
 }
 
-const totalOf = (pieces: Piece[]) => pieces.reduce((sum, { block, minutes }) => sum + (block.displaced ? 0 : minutes), 0);
+const totalOf = (pieces: Piece<Planned>[]) => pieces.reduce((sum, { block, minutes }) => sum + (block.displaced ? 0 : minutes), 0);
 
 /** Bảy ngày của tuần chứa `date`. */
 export function weekDates(date: string, weekStart: number): string[] {

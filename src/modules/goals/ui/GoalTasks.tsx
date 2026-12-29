@@ -49,7 +49,7 @@ function Row({ task, subject, why, now, timezone }: { task: GoalTask; subject?: 
       <Link href={`/tasks/${task.id}`} className="min-w-0 flex-1 rounded-lg py-1 pointer-coarse:py-2.5">
         <span className={cn("block text-sm leading-5 font-medium wrap-anywhere", done && "text-(--text-2) line-through")}>{task.title}</span>
         {!done && (
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-(--text-2) empty:hidden [&_svg]:size-3.5 [&_svg]:shrink-0">
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-(--text-2) empty:hidden [&_svg]:size-3.5 [&_svg]:shrink-0">
             {task.dueAt && Date.parse(task.dueAt) < now && <Badge tone="overdue">Quá hạn</Badge>}
             {due && <span className="flex items-center gap-1"><CalendarClock aria-hidden />{dayLabel(due.date, localParts(now, timezone).date)}, {due.time}</span>}
             {task.priority === "high" && <span className="flex items-center gap-1"><Flag aria-hidden />Ưu tiên cao</span>}

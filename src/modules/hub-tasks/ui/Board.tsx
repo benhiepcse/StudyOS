@@ -56,7 +56,7 @@ export function Board({ work, filters, onAdd, onAdded }: BoardProps) {
   );
   const head = (group: Group, Heading: "h2" | "h3" = "h2") => (
     <div className="flex items-center justify-between gap-2">
-      <Heading id={`group-${group.key}`} className="text-[15px] leading-6 font-bold">{group.name} <span className="ml-1 text-sm font-semibold text-(--text-2) tabular-nums">{group.tasks.length}<span className="sr-only"> task</span></span></Heading>
+      <Heading id={`group-${group.key}`} className="text-[0.9375rem] leading-6 font-bold">{group.name} <span className="ml-1 text-sm font-semibold text-(--text-2) tabular-nums">{group.tasks.length}<span className="sr-only"> task</span></span></Heading>
       {/* A finished sprint takes no more work. */}
       {sprint?.state !== "completed" && <IconButton label={`Thêm task vào ${group.name}`} aria-expanded={adding === group.key} onClick={() => setAdding(adding === group.key ? null : group.key)}><Plus aria-hidden /></IconButton>}
     </div>

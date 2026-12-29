@@ -1,8 +1,14 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, CircleAlert, Plus } from "lucide-react";
+import { CalendarOff, ChevronLeft, ChevronRight, CircleAlert, Plus, Scale } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
+import { useInsights } from "@/modules/insights/queries";
+import { busySpans, datesOf } from "@/modules/scheduling/form";
+import { useAvailability } from "@/modules/scheduling/queries";
+import { usePlanner } from "@/modules/scheduling/ui/Planner";
+import { canBalance } from "@/modules/scheduling/view";
 import { messageOf } from "@/shared/http/problems";
 import { addDays, localParts, parseDate, showDate, WEEKDAY_NAMES, WEEKDAYS, weekdayOf } from "@/shared/time/local";
 import { useNow } from "@/shared/time/useNow";
@@ -35,16 +41,21 @@ export function WeekPlan() {
   const [over, setOver] = useState<number | null>(null);
   const year = first.slice(0, 4) === last.slice(0, 4) ? showDate(first).slice(0, 5) : showDate(first);
 
+  const plan = usePlanner(), blocked = datesOf(busySpans(useAvailability().data?.exceptions ?? [], timezone, first, last));
   return (
     <>
-      <PageHeader title="Tuần" actions={<Button variant="primary" onClick={() => add({ date: current ? today : first })}><Plus aria-hidden />Xếp phiên</Button>} />
+      <PageHeader title="Tuần" actions={<>
+        {canBalance(last, today) && <Button data-guide-id="week-balance" onClick={() => plan({ trigger: "optimize_range", from: first, to: last })}><Scale aria-hidden />Cân bằng tuần</Button>}
+        <Button data-guide-id="week-place" variant="primary" onClick={() => add({ date: current ? today : first })}><Plus aria-hidden />Xếp phiên</Button>
+      </>} />
       <ScrollPanel ref={panel} material="dense" below="actions" label="Phiên làm việc trong tuần" top={
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <IconButton label="Tuần trước" onClick={() => go(addDays(first, -7))}><ChevronLeft aria-hidden /></IconButton>
-          <p aria-live="polite" className="text-[15px] font-semibold tabular-nums">{year} – {showDate(last)}</p>
+          <p aria-live="polite" className="text-[0.9375rem] font-semibold tabular-nums">{year} – {showDate(last)}</p>
           <IconButton label="Tuần sau" onClick={() => go(addDays(first, 7))}><ChevronRight aria-hidden /></IconButton>
           {!current && <Button onClick={() => go(null)}>Tuần này</Button>}
           {blocks && <p className="ml-auto text-sm text-(--text-2)">Tổng <b className="font-semibold text-foreground">{showMinutes(days.reduce((sum, day) => sum + day.minutes, 0))}</b></p>}
+          {first <= today && <Studied date={first} />}
         </div>
       }>
         {!blocks && error ? (
@@ -64,16 +75,16 @@ export function WeekPlan() {
                     setDragged(null);
                     setOver(null);
                   }}
-                  className={cn("min-w-0 rounded-2xl lg:p-1.5", date === today && "md:bg-(--flat-trough)", dragged && over === i && dragged.from !== i && "outline-2 outline-(--ring)")}>
+                  className={cn("min-w-0 rounded-2xl lg:p-1.5", date === today && "today", blocked.has(date) && "blocked-day", dragged && over === i && dragged.from !== i && "outline-2 outline-(--ring)")}>
                   <div className="flex items-center justify-between">
-                    <h2 id={`day-${date}`} className={cn("min-w-0 text-[15px] leading-5 font-bold", date === today && "text-(--glass-accent-ink)")}>
+                    <h2 id={`day-${date}`} className={cn("min-w-0 text-[0.9375rem] leading-5 font-bold", date === today && "text-(--glass-accent-ink)")}>
                       <span className="md:sr-only">{WEEKDAY_NAMES[weekdayOf(date)]}</span><span aria-hidden className="max-md:hidden">{WEEKDAYS[weekdayOf(date)]}</span>
-                      <span className="text-[13px] font-medium tabular-nums md:block"> {showDate(date).slice(0, 5)}</span>
-                      {date === today && <span className="text-[13px] font-medium md:sr-only"> · Hôm nay</span>}
+                      <span className="text-[0.8125rem] font-medium tabular-nums md:block"> {showDate(date).slice(0, 5)}</span>
+                      {date === today && <span className="text-[0.8125rem] font-medium md:sr-only"> · Hôm nay</span>}
                     </h2>
                     <IconButton label={`Xếp phiên vào ${WEEKDAY_NAMES[weekdayOf(date)]}, ${showDate(date).slice(0, 5)}`} className="size-8 bg-transparent hover:bg-(--flat-chip)" onClick={() => add({ date })}><Plus aria-hidden /></IconButton>
                   </div>
-                  <p className="mb-2 text-xs leading-4 text-(--text-2) md:min-h-4">{minutes > 0 && showMinutes(minutes)}</p>
+                  <p className="mb-2 text-xs leading-4 text-(--text-2) md:min-h-4">{minutes > 0 && showMinutes(minutes)}{blocked.has(date) && <span className="flex items-center gap-1 font-semibold text-foreground"><CalendarOff aria-hidden className="size-3.5" />Đã chặn</span>}</p>
                   {!blocks ? <Skeleton className="h-14 rounded-[10px]" /> : pieces.length > 0 ? (
                     <ul className="grid gap-1.5">
                       {pieces.map((piece) => {
@@ -88,7 +99,7 @@ export function WeekPlan() {
                         );
                       })}
                     </ul>
-                  ) : <p className="text-[13px] text-(--text-2) md:hidden">Không có phiên.</p>}
+                  ) : <p className="text-[0.8125rem] text-(--text-2) md:hidden">Không có phiên.</p>}
                 </section>
               ))}
             </div>
@@ -97,5 +108,13 @@ export function WeekPlan() {
       </ScrollPanel>
       {form}
     </>
+  );
+}
+
+/** What was really studied in the week that is open. The plan is the point of this page, so it stays away until it is known. */
+function Studied({ date }: { date: string }) {
+  const { data } = useInsights("week", date, usePerson());
+  return data?.from === date && (
+    <p className="text-sm text-(--text-2)">Đã học <b className="font-semibold text-foreground">{showMinutes(data.studiedMin)}</b> · <Link href={`/insights?date=${date}`} className="font-semibold text-(--glass-accent-ink) underline underline-offset-4">Thống kê</Link></p>
   );
 }

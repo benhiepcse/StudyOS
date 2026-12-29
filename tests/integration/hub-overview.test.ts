@@ -90,7 +90,7 @@ describe("chi tiết task", () => {
     expect(full).toEqual({
       ...task, version: 2, labelIds: [tag.id], partsDone: 1, partsTotal: 2, linkCount: 1, commentCount: 1, hubId: hub,
       checklist: [{ id: one.id, title: "Bước 1", done: true }, { id: two.id, title: "Bước 2", done: false }],
-      links: [shared], comments: [said], history: expect.any(Array),
+      links: [shared], files: [], fileCount: 0, comments: [said], history: expect.any(Array),
     });
     expect(said).toEqual({ id: expect.any(String), authorId: b, body: "Xem nhé", createdAt: expect.any(String), editedAt: null, version: 1 });
     expect(full.history.map(({ action }) => action)).toEqual([

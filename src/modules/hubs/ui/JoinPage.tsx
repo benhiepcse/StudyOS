@@ -62,7 +62,7 @@ export function JoinPage({ code }: { code: string }) {
             ) : (
               <>
                 <p className="mt-4 max-w-sm text-sm">Vào nhóm thì mọi thành viên thấy tên bạn, và bạn có quyền như họ. Task, lịch và môn học riêng của bạn vẫn chỉ mình bạn thấy.</p>
-                <p role="alert" className="mt-3 text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{join.failure}</p>
+                <p role="alert" className="mt-3 text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{join.failure}</p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   <ButtonLink href="/hubs">Để sau</ButtonLink>
                   <Button variant="primary" loading={join.busy || joined} onClick={enter}>Vào nhóm</Button>

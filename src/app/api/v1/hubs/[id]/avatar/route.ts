@@ -9,7 +9,7 @@ export const GET = route({
 export const PUT = route({
   write: true,
   versioned: true,
-  file: { max: MAX_UPLOAD, read: readUpload },
+  file: { max: MAX_UPLOAD, tooLarge: "IMAGE_TOO_LARGE", read: readUpload },
   run: ({ tx, params, input, version }) => setAvatar(tx, params.id, version!, input),
 });
 

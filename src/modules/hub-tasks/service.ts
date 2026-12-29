@@ -16,7 +16,7 @@ import type { HubTaskPatch, MoveInput, NewHubTaskInput, NewSprintInput, RetroInp
 
 // Đọc ---------------------------------------------------------------------------
 
-type Children = "assignees" | "labelIds" | "partsDone" | "partsTotal" | "waitsFor" | "openDeps" | "linkCount" | "commentCount";
+type Children = "assignees" | "labelIds" | "partsDone" | "partsTotal" | "waitsFor" | "openDeps" | "linkCount" | "fileCount" | "commentCount";
 type Moments = "dueAt" | "plannedStartAt" | "plannedEndAt" | "completedAt";
 type TaskRow = Omit<HubTaskDTO, Moments | "createdAt" | Children> & Record<Moments, Date | null> & { createdAt: Date };
 
@@ -29,7 +29,7 @@ export async function readTasks(tx: Tx, by: { hubId: string; within?: TimeRange 
   const touching = ({ from, to }: TimeRange) => tx`and (due_at >= ${from.toString()} and due_at < ${to.toString()}
     or planned_start_at < ${to.toString()} and planned_end_at > ${from.toString()})`;
   type Child<T> = ({ taskId: string } & T)[];
-  const [rows, assignees, labels, items, deps, links, comments] = await Promise.all([
+  const [rows, assignees, labels, items, deps, links, files, comments] = await Promise.all([
     tx<TaskRow[]>`
       select id, title, description, priority, status, blocked_reason as "blockedReason", sprint_id as "sprintId", due_at as "dueAt",
         estimated_min as "estimatedMin", planned_start_at as "plannedStartAt", planned_end_at as "plannedEndAt", points, needs_reassignment as "needsReassignment", created_by as "createdBy",
@@ -50,11 +50,12 @@ export async function readTasks(tx: Tx, by: { hubId: string; within?: TimeRange 
         from app.hub_task_deps d join app.hub_tasks t on t.id = d.waits_for where t.deleted_at is null) x
       where ${scope} group by task_id`,
     tx<Child<{ total: number }>>`select task_id as "taskId", count(*)::int as total from app.hub_task_links where ${scope} group by task_id`,
+    tx<Child<{ total: number }>>`select task_id as "taskId", count(*)::int as total from app.hub_files where ${scope} group by task_id`,
     tx<Child<{ total: number }>>`
       select task_id as "taskId", count(*)::int as total from app.hub_comments where deleted_at is null and ${scope} group by task_id`,
   ]);
   const byTask = <T extends { taskId: string }>(list: T[]) => new Map(list.map((one) => [one.taskId, one]));
-  const [people, tags, parts, waits, urls, said] = [byTask(assignees), byTask(labels), byTask(items), byTask(deps), byTask(links), byTask(comments)];
+  const [people, tags, parts, waits, urls, docs, said] = [byTask(assignees), byTask(labels), byTask(items), byTask(deps), byTask(links), byTask(files), byTask(comments)];
   return rows.map((row) => ({
     ...row,
     dueAt: row.dueAt?.toISOString() ?? null,
@@ -69,6 +70,7 @@ export async function readTasks(tx: Tx, by: { hubId: string; within?: TimeRange 
     waitsFor: waits.get(row.id)?.ids ?? [],
     openDeps: waits.get(row.id)?.open ?? 0,
     linkCount: urls.get(row.id)?.total ?? 0,
+    fileCount: docs.get(row.id)?.total ?? 0,
     commentCount: said.get(row.id)?.total ?? 0,
   }));
 }

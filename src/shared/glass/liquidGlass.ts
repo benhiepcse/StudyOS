@@ -24,25 +24,31 @@ function sdShape(x: number, y: number, w: number, h: number, r: number, corner: 
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
 }
 
+/** px, the short side. The browser goes through the whole map again for every frame in which anything on the page changes, so on
+    a body this large it is drawn smaller and stretched. The bend is smooth, so what is between two points is right too. */
+const COARSE_FROM = 120, COARSE_BEZEL = 8; // a pixel of the map covers 1 px for each 8 px of bezel, 3 at most
+
 const maps = new Map<string, string>();
 function displacementMap(w: number, h: number, radius: number, bezel: number, profile: Profile, corner: Corner): string {
   const key = `${w}x${h}:${radius}:${bezel}:${profile}:${corner}`;
   const hit = maps.get(key);
   if (hit) return hit;
   const canvas = document.createElement("canvas");
-  canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext("2d")!, img = ctx.createImageData(w, h), d = img.data;
+  const step = Math.min(w, h) < COARSE_FROM ? 1 : Math.min(Math.max(Math.floor(bezel / COARSE_BEZEL), 1), 3);
+  const cols = Math.ceil(w / step), rows = Math.ceil(h / step), dx = w / cols, dy = h / rows;
+  canvas.width = cols; canvas.height = rows;
+  const ctx = canvas.getContext("2d")!, img = ctx.createImageData(cols, rows), d = img.data;
   const bend = BEND[profile], r = Math.min(radius, w / 2, h / 2);
   new Uint32Array(d.buffer).fill(0xff808080); // no shift
   // Between the corners only the two sides bend. Skipping the rest halves the time of a large body; what is left is the PNG.
-  const corners = Math.ceil(Math.max(r, bezel)), side = Math.ceil(bezel);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (x === side && y >= corners && y < h - corners) x = Math.max(x, w - side);
-    const px = x + 0.5, py = y + 0.5, depth = -sdShape(px, py, w, h, r, corner);
+  const corners = Math.ceil(Math.max(r, bezel) / dy), side = Math.ceil(bezel / dx);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    if (x === side && y >= corners && y < rows - corners) x = Math.max(x, cols - side);
+    const px = (x + 0.5) * dx, py = (y + 0.5) * dy, depth = -sdShape(px, py, w, h, r, corner);
     if (depth <= 0 || depth >= bezel) continue;
     const nx = sdShape(px + 0.5, py, w, h, r, corner) - sdShape(px - 0.5, py, w, h, r, corner);
     const ny = sdShape(px, py + 0.5, w, h, r, corner) - sdShape(px, py - 0.5, w, h, r, corner);
-    const len = Math.hypot(nx, ny) || 1, m = bend(depth / bezel), i = (y * w + x) * 4;
+    const len = Math.hypot(nx, ny) || 1, m = bend(depth / bezel), i = (y * cols + x) * 4;
     d[i] = 128 - (nx / len) * m * 127; d[i + 1] = 128 - (ny / len) * m * 127; // inward: the rim shows backdrop from further inside
   }
   ctx.putImageData(img, 0, 0);

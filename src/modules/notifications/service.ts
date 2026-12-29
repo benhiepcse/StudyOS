@@ -6,6 +6,8 @@ export const NOTIFICATION_KINDS = [
   "member_joined", "vote_opened", "vote_closed", "member_removed", "member_readmitted", "hub_deleted", "hub_restored",
   "task_assigned", "task_due_changed", "task_commented",
   "meeting_created", "meeting_edited", "meeting_deleted",
+  "task_due_soon", "exam_soon", "meeting_soon", "session_soon", // lời nhắc, do app.send_reminders gửi (0015_focus.sql)
+  "day_end", // cuối ngày còn việc chưa xong, do app.send_day_ends gửi (0018_day_end.sql)
 ] as const;
 
 export type NotificationDTO = {
@@ -19,8 +21,13 @@ export type NotificationDTO = {
    * `personName?`; ba loại sau có cả `state`, `reason?`. `task_assigned`, `task_due_changed`, `task_commented` có `taskId`, `title`, `personName`
    * (người vừa bấm); `task_due_changed` có `dueAt`, null là đã bỏ hạn. Ba loại `meeting_*` có
    * `eventId`, `title`, `startAt`, `personName`.
+   *
+   * Lời nhắc có `title`, `dueAt` (hạn, hoặc giờ bắt đầu) và một mã: `task_due_soon` `taskId`, `exam_soon` `examId`,
+   * `meeting_soon` `eventId`, `session_soon` `blockId`. Việc cá nhân không có `hubName`, và `hubId` là null.
+   *
+   * `day_end` chỉ có `day` (ngày địa phương) và `count` (số việc đến hạn ngày đó chưa xong).
    */
-  data: { hubName: string } & Record<string, unknown>;
+  data: { hubName?: string } & Record<string, unknown>;
   readAt: string | null;
   createdAt: string;
 };
@@ -38,7 +45,8 @@ export async function listNotifications(tx: Tx, cursor?: string): Promise<Notifi
   const rows = await tx`
     select n.id, n.kind, n.read_at as "readAt", n.created_at as "createdAt",
       case when a.active then n.hub_id end as "hubId",
-      case when a.active then n.data else jsonb_build_object('hubName', n.data -> 'hubName') end as data
+      -- Không có hubName: chuyện của riêng người nhận, không phụ thuộc Hub nào.
+      case when a.active or not n.data ? 'hubName' then n.data else jsonb_build_object('hubName', n.data -> 'hubName') end as data
     from app.notifications n, lateral (select app.is_active_member(n.hub_id)
       or n.data ->> 'action' = 'restore_hub' and app.sees_vote(n.hub_id, 'restore_hub') as active) a
     ${cursor ? tx`where (n.created_at, n.id) < (select c.created_at, c.id from app.notifications c where c.id = ${cursor})` : tx``}

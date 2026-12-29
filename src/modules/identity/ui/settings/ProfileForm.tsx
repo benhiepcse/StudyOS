@@ -1,9 +1,11 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useMe } from "@/modules/identity/queries";
 import type { ProfileDTO } from "@/modules/identity/service";
+import { ME, shareVersion } from "@/modules/identity/profileVersion";
 import { api, checkPerson } from "@/shared/http/client";
 import { ApiError } from "@/shared/http/errors";
 import { useLeaveGuard } from "@/shared/http/useLeaveGuard";
@@ -16,14 +18,13 @@ import { Select } from "@/shared/ui/Select";
 import { fieldErrors, messageOf } from "../problems";
 
 type Values = Omit<ProfileDTO, "version">;
-const KEY = ["me"];
 const DAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const WEEK = [1, 2, 3, 4, 5, 6, 0].map((day) => ({ value: String(day), label: DAYS[day]! }));
 
 export function ProfileForm({ userId, initial }: { userId: string; initial: ProfileDTO }) {
   useEffect(() => checkPerson(userId), [userId]);
   const router = useRouter(), cache = useQueryClient(), saveKey = useSaveKey();
-  const { data: latest } = useQuery({ queryKey: KEY, queryFn: () => api<ProfileDTO>("GET", "/me"), initialData: initial });
+  const { data: latest = initial } = useMe(initial);
   // `base` is the profile that the first change was made to. A newer one from the server must not slip in under the changes:
   // saving with the version of `base` then gives a conflict, as it should.
   const [edit, setEdit] = useState<{ base: ProfileDTO; changes: Partial<Values> } | null>(null);
@@ -62,11 +63,14 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
       return setNote("Không có gì thay đổi.");
     }
     setSaving(true);
-    const { version } = profile;
+    // Another form of this page may have saved its part since: that is no conflict with this one.
+    const newest = cache.getQueryData<ProfileDTO>(ME), same = (["displayName", "timezone", "weekStart"] as const).every((field) => newest?.[field] === profile[field]);
+    const { version } = same ? newest! : profile;
     try {
       const saved = await api<ProfileDTO>("PATCH", "/me", changed, { version, idempotencyKey: saveKey.keyFor([version, changed]) });
       saveKey.saved();
-      cache.setQueryData(KEY, saved);
+      cache.setQueryData(ME, saved);
+      shareVersion(cache, saved.version);
       setEdit((now) => (now === edit || !now ? null : { ...now, base: saved })); // typed while it was being saved
       setProblems({});
       setNote("Đã lưu.");
@@ -83,7 +87,7 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
   async function reload() {
     try {
       const base = await api<ProfileDTO>("GET", "/me");
-      cache.setQueryData(KEY, base);
+      cache.setQueryData(ME, base);
       setEdit((old) => old && { ...old, base });
       setProblems({});
       setFailure("Hồ sơ đã được sửa ở nơi khác nên thay đổi của bạn chưa được lưu. Phần bạn vừa sửa vẫn còn đây, phần còn lại là bản mới nhất. Bấm Lưu lần nữa để lưu.");
@@ -102,8 +106,8 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
         onValueChange={(day) => change({ weekStart: Number(day) })} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button type="submit" variant="primary" loading={saving}>Lưu thay đổi</Button>
-        <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{failure}</p>
-        <p role="status" className="text-[13px] font-medium text-(--glass-success-ink)">{note}</p>
+        <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{failure}</p>
+        <p role="status" className="text-[0.8125rem] font-medium text-(--glass-success-ink)">{note}</p>
       </div>
     </form>
   );

@@ -70,7 +70,7 @@ export function SeriesScopeDialog({ open, onOpenChange, title, session, confirm,
         ]} />
       ))}
       {!loading && extra}
-      <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{failure}</p>
+      <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{failure}</p>
     </Dialog>
   );
 }

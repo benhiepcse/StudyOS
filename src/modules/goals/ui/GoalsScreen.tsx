@@ -26,12 +26,17 @@ import { GoalForm } from "./GoalForm";
 export function GoalsScreen() {
   const query = useGoals(), goals = query.data, subjects = useSubjects().data, { refresh, reload } = useGoalWrites();
   const { timezone } = usePerson(), now = useNow(), today = localParts(now, timezone).date;
-  const router = useRouter(), linked = useSearchParams().get("goal");
+  const router = useRouter(), asked = useSearchParams(), linked = asked.get("goal"), wantsNew = asked.get("new") !== null;
   const panel = useRef<HTMLDivElement>(null);
   useRowFocus(panel);
   // The form that was opened last stays, with what was typed in it.
   const [goalId, setGoalId] = useState<string>(), [open, setOpen] = useState(false);
   const show = (id?: string) => { setGoalId(id); setOpen(true); };
+  useEffect(() => {
+    if (!wantsNew) return;
+    show();
+    window.history.replaceState(null, "", "/goals");
+  }, [wantsNew]);
   const [deleting, setDeleting] = useState<{ goal: GoalDTO; open: boolean } | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
 
@@ -57,7 +62,7 @@ export function GoalsScreen() {
   const target = deleting && (goals?.find(({ id }) => id === deleting.goal.id) ?? deleting.goal);
   return (
     <>
-      <PageHeader title="Mục tiêu" actions={<Button variant="primary" onClick={() => show()}><Plus aria-hidden />Thêm mục tiêu</Button>} />
+      <PageHeader title="Mục tiêu" actions={<Button data-guide-id="goal-add" variant="primary" onClick={() => show()}><Plus aria-hidden />Thêm mục tiêu</Button>} />
       <ScrollPanel ref={panel} below="actions" label="Danh sách mục tiêu">
         {!goals ? <LoadNote what="mục tiêu" query={query} /> : (
           <div className="grid gap-7">

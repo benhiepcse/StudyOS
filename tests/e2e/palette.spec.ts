@@ -25,7 +25,7 @@ test("Ctrl+K leads to a screen, a subject and a task by keyboard, without accent
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
 
-  for (const [words, name, url] of [["mon hoc", "Môn học", "/subjects"], ["nhom", "Hub", "/hubs"], ["cai dat", "Cài đặt", "/settings"], ["toan", "Toán cao cấp", `/subjects/${id}`], ["bao cao", "Nộp báo cáo đồ án", `/tasks/${task.id}`]] as const) {
+  for (const [words, name, url] of [["mon hoc", "Môn học", "/subjects"], ["nhom", "Hub", "/hubs"], ["cai dat", "Cài đặt", "/settings"], ["toan", "Toán cao cấp", `/subjects/${id}`], ["bao cao do", "Nộp báo cáo đồ án", `/tasks/${task.id}`]] as const) {
     await page.keyboard.press("Control+k");
     await page.keyboard.type(words);
     await expect(option(page, name)).toHaveAttribute("aria-selected", "true");
@@ -40,7 +40,7 @@ test("what is not there can be added, once, also after a lost answer; and Enter 
   await page.getByRole("button", { name: "Tìm nhanh" }).click();
   await page.keyboard.type("Mua vở");
   await page.keyboard.press("Enter"); // nothing yet: the search has no answer
-  await expect(option(page, "Thêm “Mua vở” vào Inbox")).toHaveAttribute("aria-selected", "true");
+  await expect(option(page, "Thêm task “Mua vở”")).toHaveAttribute("aria-selected", "true");
   expect(sent).toEqual([]);
   await page.route("**/api/v1/tasks", async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
   await page.keyboard.press("Enter");
@@ -59,7 +59,7 @@ test("unsaved text is asked about, and another dialog keeps the keys", async ({ 
   await page.getByLabel("Tên task").fill("Viết luận văn");
   page.once("dialog", (dialog) => dialog.dismiss());
   await page.keyboard.press("Control+k");
-  await page.keyboard.type("inbox");
+  await page.keyboard.type("ghi chu");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(`/tasks/${task.id}`);
   await page.keyboard.press("Escape");

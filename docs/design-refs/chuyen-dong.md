@@ -21,8 +21,12 @@ Không theo: phông hệ thống (StudyOS có phông riêng), rung và âm thanh
 |---|---|---|
 | 1 | Đạt: nút kính co lại khi nhấn, thẻ và dòng (`.flat-button`) tối đi và thu nhẹ (`controls.css`) | Giữ |
 | 2 | Đạt: tấm trượt dính tay, kéo lên thì nặng dần, bắt lại được khi đang chạy (`sheetDrag.ts`) | Giữ |
-| 3, 4 | Đạt: vuốt nhanh là đóng, đi tiếp từ đúng chỗ thả tay với tốc độ của ngón tay; kéo xa rồi hất lên thì không đóng | Giữ |
-| 5 | `--spring-open` nảy nhẹ cả khi menu tự mở | So lại với prompt giao diện rồi mới đổi |
+| 3, 4 | Đạt: công tắc tính cả cú hất tay; thẻ thả ra trượt về chỗ (`DragCards`); vuốt nhanh là đóng, đi tiếp từ đúng chỗ thả tay với tốc độ của ngón tay; kéo xa rồi hất lên thì không đóng | Giữ |
+| 5 | Đạt: menu, tab, nút dùng lò xo không nảy (`--spring-calm`); chỉ tấm trượt bị ném mới nảy | Giữ |
 | 6 | Đạt: menu, popover, tấm trượt, chuyển trang | Giữ |
 | 7 | Đạt với hộp thoại, menu, tấm trượt, ngăn bên: mờ dần tại chỗ (`overlay.css`). Toast vẫn hiện ngay | Giữ |
 | 8 | Phần lớn đạt; vạch chọn của `Segmented` chạy bằng `left`/`right` | Đo ở bước tối ưu |
+| 9 | Đạt: 18, 20, 24 px và số lớn đều siết theo cỡ (`globals.css`) | Giữ |
+| Vật liệu, trợ năng | Đạt: kính theo tầng, giảm chuyển động, giảm trong suốt, tăng tương phản | Giữ |
+| Cỡ chữ của người dùng | Nhiều chữ đặt bằng px (`text-[13px]`), không lớn theo cài đặt cỡ chữ của trình duyệt | Đổi sang rem ở bước tối ưu, sau khi ghép các nhánh |
+| 3 | Menu mở lại khi đang đóng thì chạy lại từ đầu, vì Radix đợi `@keyframes` | Xem ở bước tối ưu |

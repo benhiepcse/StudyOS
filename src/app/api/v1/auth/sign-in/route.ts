@@ -1,7 +1,10 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
+import { passwordForAuth } from "@/shared/auth/account";
 import { safeNext } from "@/shared/auth/paths";
 import { apiError, authRoute, displayName, email, settle } from "@/shared/auth/route";
 import { authClient, CLEANUP_BUDGET_MS, cleanUp, type CookieStore, recoveryState, sessionEnded } from "@/shared/auth/session";
+import { withWorker } from "@/shared/db/worker";
 import { ApiError } from "@/shared/http/errors";
 
 export const POST = authRoute({
@@ -9,12 +12,17 @@ export const POST = authRoute({
   run: async ({ input, store, headers, limit }) => {
     const started = performance.now();
     const before = store.getAll();
+    // Đếm theo tên gõ vào, kể cả tên không có tài khoản, nên câu trả lời không cho biết tài khoản nào có thật.
+    const key = createHash("sha256").update(input.email).digest("hex");
+    const [{ blocked }] = await withWorker((tx) => tx<{ blocked: boolean }[]>`select app.sign_in_blocked(${key}) as blocked`);
+    if (blocked) throw new ApiError("RATE_LIMITED", 429);
     const { data, error } = await authClient(store, headers, limit.signal).auth.signInWithPassword({
       email: input.email,
-      password: input.password,
+      password: passwordForAuth(input.password),
     });
     // Auth báo tài khoản bị khóa trước khi so mật khẩu, nên nói ra sẽ lộ email có tài khoản.
     if (error?.code === "invalid_credentials" || error?.code === "user_banned") {
+      await withWorker((tx) => tx`select app.sign_in_failed(${key})`);
       await settle(started, 500);
       throw new ApiError("INVALID_CREDENTIALS", 401);
     }

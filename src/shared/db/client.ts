@@ -44,9 +44,10 @@ export async function withActor<T>(
   if (!userId) throw new Error("withActor cần userId.");
   // Ghi rõ mức cô lập vì khóa trong beginWrite (write.ts) dựa vào nó, không phụ thuộc mặc định của database.
   const mode = snapshot ? "isolation level repeatable read read only" : "isolation level read committed";
-  return (await pool("DATABASE_URL", 5).begin(mode, async (tx) => {
+  return (await pool("DATABASE_URL", 10).begin(mode, async (tx) => {
     // `true`: chỉ có hiệu lực trong transaction này, không rò sang người dùng kế tiếp của kết nối.
-    await tx`select set_config('app.actor_id', ${userId}, true)`;
+    // Hai hạn sau giữ cho một câu bị kẹt không chiếm kết nối mãi: vài câu như vậy là cả app đứng.
+    await tx`select set_config('app.actor_id', ${userId}, true), set_config('statement_timeout', '20s', true), set_config('lock_timeout', '8s', true)`;
     return fn(tx);
   })) as T;
 }

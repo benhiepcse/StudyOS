@@ -2,6 +2,7 @@ import { type CalendarItem, touches } from "@/modules/calendar/domain";
 import { calendarBetween } from "@/modules/calendar/projection";
 import type { ExamDTO } from "@/modules/exams/domain";
 import { listExams } from "@/modules/exams/service";
+import { studiedMinutes } from "@/modules/insights/service";
 import type { TaskDTO } from "@/modules/tasks/domain";
 import { dueSummary, subjectProgress } from "@/modules/tasks/service";
 import type { Tx } from "@/shared/db/client";
@@ -26,8 +27,8 @@ export type DashboardDTO = {
   week: { done: number; total: number; rate: number | null };
   /** Sự kiện, buổi học và phiên của hôm nay. Hạn chót nằm ở các phần trên. */
   schedule: CalendarItem[];
-  /** Bảy ngày của tuần này: số phút buổi học và phiên làm việc đã xếp trên lịch, không phải giờ học thật. */
-  days: { date: string; classMin: number; blockMin: number }[];
+  /** Bảy ngày của tuần này: số phút buổi học và phiên làm việc đã xếp trên lịch, và số phút học thật theo đồng hồ. */
+  days: { date: string; classMin: number; blockMin: number; studiedMin: number }[];
   /** Kỳ thi chưa kết thúc, gần nhất trước. */
   exams: ExamDTO[];
   /** Task đã xong trên tổng số của từng môn; môn chưa có task không có mặt. */
@@ -56,15 +57,14 @@ export async function getDashboard(tx: Tx, now?: Temporal.Instant): Promise<Dash
   const first = thisWeek.from.toZonedDateTimeISO(timezone).toPlainDate();
   const scheduled = (kind: CalendarItem["kind"], day: ReturnType<typeof dayRange>) => Math.round(
     items.reduce((sum, item) => (item.kind === kind ? sum + minutesWithin({ startAt: item.startAt, endAt: item.endAt! }, day) : sum), 0));
+  const dates = Array.from({ length: 7 }, (_, i) => first.add({ days: i })), ranges = dates.map((day) => dayRange(day, timezone));
+  const studied = await studiedMinutes(tx, ranges);
   return {
     ...rest,
     upcomingDeadlines: upcoming,
     week: { ...week, rate: week.total ? week.done / week.total : null },
     schedule: items.filter(({ startAt, endAt }) => touches({ startAt, endAt: endAt! }, span)),
-    days: Array.from({ length: 7 }, (_, i) => {
-      const day = first.add({ days: i }), range = dayRange(day, timezone);
-      return { date: day.toString(), classMin: scheduled("class", range), blockMin: scheduled("block", range) };
-    }),
+    days: dates.map((day, i) => ({ date: day.toString(), classMin: scheduled("class", ranges[i]), blockMin: scheduled("block", ranges[i]), studiedMin: studied[i] })),
     exams: (await listExams(tx)).filter(({ endAt }) => Date.parse(endAt) > moment.epochMilliseconds).slice(0, EXAM_LIMIT),
     subjects: await subjectProgress(tx),
   };

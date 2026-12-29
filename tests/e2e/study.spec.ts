@@ -130,11 +130,12 @@ test("an exam changed elsewhere: what was typed stays, then it is saved, and it 
 
 test("the prediction follows every key before anything is saved; commas are fine, and the focus stays after saving", async ({ page }) => {
   const { id } = await subject(page);
-  await open(page, "/grades");
-  await expect(page.getByRole("link", { name: /Toán cao cấp/ })).toContainText("Chưa có điểm");
-  await page.getByRole("link", { name: /Toán cao cấp/ }).click();
+  await open(page, `/subjects/${id}`);
+  await page.getByRole("link", { name: "Mở bảng điểm" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Toán cao cấp");
-  const sent = writes(page), rows = page.getByRole("region", { name: "Dự đoán" }).getByRole("row");
+  const standing = page.getByRole("region", { name: "Điểm của môn" });
+  await expect(standing).toContainText("Chưa có điểm nào");
+  const sent = writes(page), rows = page.getByRole("region", { name: "Cần bao nhiêu điểm" }).getByRole("row");
   await button(page, "Dùng mẫu 10 – 40 – 50").click();
   await expect(page.getByLabel("Tên phần").last()).toBeFocused();
   await expect(rows).toHaveText(["MứcCần đạt", "Atừ 8,58,5", "B+từ 88", "Btừ 77"]);
@@ -160,12 +161,12 @@ test("the prediction follows every key before anything is saved; commas are fine
   expect(sent.map(({ method, path, body }) => ({ method, path, body }))).toEqual([{ method: "PUT", path: `/subjects/${id}/grades`,
     body: { mode: "parts", parts: [{ name: "Điểm trong lớp", weight: 10, score: 9 }, { name: "Giữa kỳ", weight: 40, score: 8.5 }, { name: "Cuối kỳ", weight: 50, score: null }] } }]);
   await score("Cuối kỳ").fill("8");
-  await expect(page.getByRole("region", { name: "Dự đoán" })).toContainText("8,3B+");
+  await expect(standing).toContainText("8,3B+");
   await button(page, "Lưu điểm").click();
   await expect.poll(() => sent.length).toBe(2);
   await expect(page.getByText("Đã lưu.")).toBeVisible();
-  await page.getByRole("link", { name: "Tất cả điểm" }).click();
-  await expect(page.getByRole("link", { name: /Toán cao cấp/ })).toContainText("8,3B+");
+  await page.getByRole("link", { name: "Tất cả môn" }).click();
+  await expect(page.locator("main")).toContainText("Điểm tổng kết: 8,3 · B+");
 });
 
 test("shares that do not add up to 100 are told and can still be saved, and a part is taken out with the keyboard", async ({ page }) => {
@@ -187,8 +188,9 @@ test("shares that do not add up to 100 are told and can still be saved, and a pa
   await button(page, "Lưu điểm").click();
   await expect(page.getByText("Đã lưu.")).toBeVisible();
   expect((await call<SubjectGradesDTO>(page, "GET", `/subjects/${id}/grades`)).parts).toMatchObject([{ name: "Điểm trong lớp", weight: 60, score: null }]);
-  await open(page, "/grades");
-  await expect(page.getByRole("link", { name: /Toán cao cấp/ })).toContainText("Phần trăm: còn thiếu 40%");
+  await open(page, "/grades"); // the old address of the list
+  await expect(page).toHaveURL("/subjects");
+  await expect(page.locator("main")).toContainText("Phần trăm: còn thiếu 40%");
 });
 
 test("a final score replaces the parts only after a question", async ({ page }) => {
@@ -197,7 +199,7 @@ test("a final score replaces the parts only after a question", async ({ page }) 
   await open(page, `/grades/${id}`);
   await page.getByRole("radio", { name: "Nhập điểm cuối" }).click();
   await page.getByLabel("Điểm tổng kết").fill("8,49");
-  await expect(page.getByRole("region", { name: "Kết quả" })).toContainText("8,49B+");
+  await expect(page.getByRole("region", { name: "Điểm của môn" })).toContainText("8,49B+");
   const sent = writes(page);
   await button(page, "Lưu điểm").click();
   const question = dialog(page, "Bỏ các phần điểm?");
@@ -219,7 +221,7 @@ test("scores that are not saved: leaving asks, and a change elsewhere keeps what
   await score.fill("9,25");
   let asked = 0;
   page.once("dialog", (question) => { asked++; void question.dismiss(); });
-  await page.getByRole("link", { name: "Tất cả điểm" }).click();
+  await page.getByRole("navigation", { name: "Phần của môn học" }).getByRole("link", { name: "Tổng quan" }).click();
   expect(asked).toBe(1);
   await expect(score).toHaveValue("9,25");
   // Elsewhere the first part goes. Kept here, it comes back as a new one.
@@ -238,7 +240,7 @@ test("the letters are changed in the settings, and the prediction uses them", as
   const { id, version } = await subject(page);
   await saveParts(page, id, version, THREE);
   await open(page, `/grades/${id}`);
-  await page.getByRole("link", { name: "Sửa trong Cài đặt" }).click();
+  await page.getByRole("link", { name: "Sửa mức điểm" }).click();
   const form = page.getByRole("form", { name: "Mức điểm" });
   await form.getByRole("button", { name: "Thêm mức" }).click();
   await expect(form.getByLabel("Mức", { exact: true }).last()).toBeFocused();
@@ -251,7 +253,7 @@ test("the letters are changed in the settings, and the prediction uses them", as
   await page.keyboard.press("Enter");
   await expect(form.getByText("Đã lưu.")).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole("region", { name: "Dự đoán" }).getByRole("row").last()).toHaveText("Ctừ 5,53,6");
+  await expect(page.getByRole("region", { name: "Cần bao nhiêu điểm" }).getByRole("row").last()).toHaveText("Ctừ 5,53,6");
 });
 
 // Goals ---------------------------------------------------------------------------
@@ -379,7 +381,7 @@ test("a goal changed elsewhere keeps what was typed", async ({ page }) => {
 // All three -----------------------------------------------------------------------
 
 test("loading, an error with a way to try again, and a subject that does not exist", async ({ page }) => {
-  for (const [path, url, what, after] of [["/exams", "**/api/v1/exams", "lịch thi", "Chưa có lịch thi nào"], ["/grades", "**/api/v1/grades", "điểm", "Chưa có môn học nào"], ["/goals", "**/api/v1/goals", "mục tiêu", "Chưa có mục tiêu nào"]] as const) {
+  for (const [path, url, what, after] of [["/exams", "**/api/v1/exams", "lịch thi", "Chưa có lịch thi nào"], ["/goals", "**/api/v1/goals", "mục tiêu", "Chưa có mục tiêu nào"]] as const) {
     let hold = true;
     await page.route(url, async (route) => {
       while (hold) await new Promise((done) => setTimeout(done, 50));
@@ -397,11 +399,11 @@ test("loading, an error with a way to try again, and a subject that does not exi
   await expect(page.getByText("Không tìm thấy môn này")).toBeVisible();
 });
 
-test("on a phone the three screens are under Thêm, and everything is reached by the keyboard", async ({ page }) => {
+test("on a phone the screens are under Thêm, and everything is reached by the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   const { id, version } = await subject(page);
   await saveParts(page, id, version, THREE);
-  for (const [name, path] of [["Lịch thi", "/exams"], ["Điểm", "/grades"], ["Mục tiêu", "/goals"]] as const) {
+  for (const [name, path] of [["Lịch thi", "/exams"], ["Mục tiêu", "/goals"]] as const) {
     await page.locator(".tab-bar").getByRole("button", { name: "Thêm màn hình khác" }).press("Enter");
     await dialog(page, "Màn hình khác").getByRole("link", { name, exact: true }).press("Enter");
     await expect(page).toHaveURL(path);
@@ -447,26 +449,31 @@ for (const colorScheme of ["light", "dark"] as const) for (const width of [360, 
     await expect(page.getByRole("button", { name: /Còn 12 ngày/ })).toBeVisible();
     await check("exams");
     await picture("exams");
-    await open(page, "/grades");
-    await expect(page.getByRole("link", { name: /Triết học/ })).toContainText("B+");
-    await check("grades");
-    await picture("grades");
+    await open(page, "/subjects");
+    await expect(page.locator("main")).toContainText("Cần trung bình");
+    await check("subjects");
+    await picture("subjects");
+    await open(page, `/grades/${done.id}`);
+    await expect(page.getByRole("region", { name: "Điểm của môn" })).toContainText("8,49B+");
+    await check("grade, final");
     await open(page, `/grades/${math.id}`);
-    await expect(page.getByRole("region", { name: "Dự đoán" })).toContainText("9,6");
+    await expect(page.getByRole("region", { name: "Cần bao nhiêu điểm" })).toContainText("9,6");
     await check("grade");
     await picture("grade");
     if (width === 360) {
-      await page.getByRole("region", { name: "Dự đoán" }).evaluate((el) => { el.scrollIntoView({ block: "center" }); });
+      await page.getByRole("region", { name: "Cần bao nhiêu điểm" }).evaluate((el) => { el.scrollIntoView({ block: "center" }); });
       await page.waitForTimeout(500); // the first frame after a jump shows glass that just got its filter with square corners
       await picture("grade-prediction");
     }
     await open(page, `/grades/${physics.id}`);
-    await expect(page.getByRole("region", { name: "Dự đoán" })).toContainText("còn thiếu 40%");
+    await expect(page.getByRole("region", { name: "Cần bao nhiêu điểm" })).toContainText("còn thiếu 40%");
     await check("grade, incomplete");
     await open(page, "/goals");
     await expect(page.getByRole("article", { name: "Đạt IELTS 7.5" })).toContainText("1/7 task");
     await page.getByRole("button", { name: /Đọc sách.*1\/1 task/ }).click();
     await expect(page.getByRole("checkbox", { name: "Xong: Đọc xong một quyển sách" })).toBeChecked();
+    // The click scrolled the list, and a button cut in half by its edge would be measured on the rim of the glass.
+    await page.evaluate(() => { for (const el of document.querySelectorAll("main *")) el.scrollTop = 0; });
     await check("goals");
     await picture("goals");
     await open(page, `/subjects/${math.id}`);

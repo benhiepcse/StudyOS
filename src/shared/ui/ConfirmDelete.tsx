@@ -47,7 +47,7 @@ export function ConfirmDelete({ open, onOpenChange, title, description, version,
   return (
     <Dialog open={open} onOpenChange={change} title={title} description={description} returnFocus={returnFocus}
       footer={<><Button disabled={busy} onClick={() => change(false)}>Hủy</Button><Button variant="danger" loading={busy} onClick={confirm}>Xóa</Button></>}>
-      <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{failure}</p>
+      <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{failure}</p>
     </Dialog>
   );
 }

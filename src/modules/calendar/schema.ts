@@ -191,3 +191,6 @@ export type NewBlockInput = z.output<typeof newBlockInput>;
 export type BlockPatch = z.output<typeof blockPatch>;
 export type RangeQuery = z.output<typeof rangeQuery>;
 export type CalendarQuery = z.output<typeof calendarQuery>;
+
+/** Không gửi ngày thì là hôm nay theo múi giờ hồ sơ. */
+export const dailyQuery = z.strictObject({ date: localDate.optional() });

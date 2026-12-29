@@ -5,6 +5,8 @@ import { DASHBOARD } from "@/modules/dashboard/queries";
 import { api } from "@/shared/http/client";
 import { isCode, messageOf } from "@/shared/http/problems";
 import { useSaveKey } from "@/shared/http/useSaveKey";
+import { dayLabel, localParts } from "@/shared/time/local";
+import { usePerson } from "@/shared/ui/shell/Shell";
 import { toast } from "@/shared/ui/Toast";
 import { reopenStatus, type TaskDTO, type TaskStatus, type TransitionDTO } from "./domain";
 
@@ -46,7 +48,8 @@ export function inOrder<T>(taskId: string, job: () => Promise<T>): Promise<T> {
 
 /** Mọi lệnh ghi trên task đã có. `onWritten` nhận từng bản mới, để form đang mở đi theo. */
 export function useTaskWrites(onWritten?: (task: TaskDTO) => void) {
-  const cache = useQueryClient(), saveKey = useSaveKey();
+  const cache = useQueryClient(), saveKey = useSaveKey(), { timezone } = usePerson();
+  const nextText = (at: string) => dayLabel(localParts(at, timezone).date, localParts(Date.now(), timezone).date).toLowerCase();
 
   /** Đưa bản mới vào mọi nơi đang hiện task này. */
   function put(task: TaskDTO) {
@@ -58,7 +61,7 @@ export function useTaskWrites(onWritten?: (task: TaskDTO) => void) {
   }
   // Phiên làm việc đổi theo task của nó: xong thì ẩn, mở lại thì hiện, xóa thì mất, và mang tên của task. Lịch hiện cả hai,
   // số trên Dashboard và tiến độ của mục tiêu cũng đếm từ các task này.
-  const refreshLists = () => Promise.all([LISTS, DASHBOARD, ["time-blocks"], ["calendar"], ["goals"]].map((queryKey) => cache.invalidateQueries({ queryKey })));
+  const refreshLists = () => Promise.all([LISTS, DASHBOARD, ["time-blocks"], ["calendar"], ["goals"], ["topics"]].map((queryKey) => cache.invalidateQueries({ queryKey })));
 
   /** Phiên bản mới nhất đã thấy: bản trong `task` có thể cũ hơn lệnh vừa chạy xong trước nó. */
   const newest = <T extends MovableTask>(task: T): T | TaskDTO => {
@@ -82,11 +85,11 @@ export function useTaskWrites(onWritten?: (task: TaskDTO) => void) {
 
   const send = (task: MovableTask, to: TaskStatus) => inOrder(task.id, async () => {
     const { version } = newest(task);
-    const { displacedBlocks, ...saved } = await api<TransitionDTO>("POST", `/tasks/${task.id}/transition`, { to },
+    const { displacedBlocks, next, ...saved } = await api<TransitionDTO>("POST", `/tasks/${task.id}/transition`, { to },
       { version, idempotencyKey: saveKey.keyFor([task.id, version, to]) });
     saveKey.saved();
     put(saved);
-    return { saved, displacedBlocks };
+    return { saved, displacedBlocks, next };
   });
   const displaced = (count: number) => (count ? `${count} phiên học chưa có chỗ, vì giờ cũ đã có phiên khác.` : undefined);
 
@@ -109,10 +112,10 @@ export function useTaskWrites(onWritten?: (task: TaskDTO) => void) {
     async move(task: MovableTask, to: TaskStatus) {
       const before = newest(task).status;
       try {
-        const { saved, displacedBlocks } = await send(task, to);
+        const { saved, displacedBlocks, next } = await send(task, to);
         toast({
           title: before === "completed" ? `Đã mở lại “${task.title}”` : to === "completed" ? `Đã xong “${task.title}”` : `“${task.title}”: ${STATUS_NAMES[saved.status].toLowerCase()}`,
-          description: displaced(displacedBlocks), tone: "success",
+          description: next ? `Lần tới: ${nextText(next.dueAt)}.` : displaced(displacedBlocks), tone: "success",
           action: before === "completed" ? undefined : { label: "Hoàn tác", onClick: () => void undo(saved, before) },
         });
       } catch (error) {

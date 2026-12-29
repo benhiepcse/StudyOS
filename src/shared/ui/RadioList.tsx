@@ -27,7 +27,7 @@ export function RadioList<V extends string>({ label, options, value, onValueChan
           {/* The label lies under the circle too, so the whole row can be pressed, however many lines it has. */}
           <label htmlFor={`${id}-${o.value}`} className="min-w-0 flex-1 self-stretch py-2 -ml-[18px] pl-[30px] text-sm">
             <span className="block font-medium">{o.label}</span>
-            {o.hint && <span id={`${id}-${o.value}-hint`} className="block text-[13px] text-(--text-2)">{o.hint}</span>}
+            {o.hint && <span id={`${id}-${o.value}-hint`} className="block text-[0.8125rem] text-(--text-2)">{o.hint}</span>}
           </label>
         </div>
       ))}

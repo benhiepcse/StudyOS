@@ -3,7 +3,7 @@ import { SUBJECT_COLORS } from "@/modules/academic/schema";
 import { HUB_ICONS } from "./domain";
 
 // Mọi đầu vào dùng strictObject: trường lạ bị từ chối, để người gọi không tưởng nó đã được lưu.
-// Các giới hạn trùng CHECK và hàm trong 0008_hubs.sql.
+// Các giới hạn trùng CHECK và hàm trong 0008_hubs.sql và 0024_hub_docs.sql.
 
 export const INVITE_DAYS = [1, 7, 30] as const;
 
@@ -18,7 +18,7 @@ const description = z
   .string("Mô tả phải là chữ.")
   .normalize()
   .trim()
-  .max(500, "Mô tả dài tối đa 500 ký tự.")
+  .max(2000, "Mô tả dài tối đa 2000 ký tự.")
   .transform((text) => text || null)
   .nullable()
   .optional();

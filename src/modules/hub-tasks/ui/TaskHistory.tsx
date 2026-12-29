@@ -25,14 +25,14 @@ export function TaskHistory({ history }: { history: ActivityDTO[] }) {
           return (
             <li key={line.id}>
               <p className="wrap-anywhere">{text}</p>
-              {changes.map(({ label, from, to }) => <p key={label} className="text-[13px] wrap-anywhere text-(--text-2)">{label}: {from} <span aria-hidden>→</span><span className="sr-only">thành</span> {to}</p>)}
-              <p className="text-[13px] text-(--text-2)"><time dateTime={line.createdAt}>{when(line.createdAt)}</time></p>
+              {changes.map(({ label, from, to }) => <p key={label} className="text-[0.8125rem] wrap-anywhere text-(--text-2)">{label}: {from} <span aria-hidden>→</span><span className="sr-only">thành</span> {to}</p>)}
+              <p className="text-[0.8125rem] text-(--text-2)"><time dateTime={line.createdAt}>{when(line.createdAt)}</time></p>
             </li>
           );
         })}
       </ol>
       {more > 0 && <Button className="w-fit" onClick={() => { setAll(true); keepFocus(box.current); }}>Xem thêm {more} thay đổi</Button>}
-      {all && history.length >= FULL && <p className="text-[13px] text-(--text-2)">Những thay đổi cũ hơn nằm trong Nhật ký của nhóm.</p>}
+      {all && history.length >= FULL && <p className="text-[0.8125rem] text-(--text-2)">Những thay đổi cũ hơn nằm trong Nhật ký của nhóm.</p>}
     </PartSection>
   );
 }

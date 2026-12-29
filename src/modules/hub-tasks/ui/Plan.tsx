@@ -88,8 +88,8 @@ export function Plan({ work, onAdd, onAddSprint }: { work: HubWork; onAdd: () =>
                 <div className="mb-0.5 grid min-h-0 content-start gap-3 overflow-y-auto rounded-[inherit] p-5">
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
-                      <h2 id="backlog" className="text-[17px] leading-6 font-bold">Backlog <span className="ml-1 text-sm font-semibold text-(--text-2) tabular-nums">{backlog.tasks.length}<span className="sr-only"> task</span></span></h2>
-                      <p className="text-[13px] text-(--text-2)">Việc chưa vào Sprint nào, việc cần trước nằm trên.{finished > 0 && ` ${finished} việc đã xong chỉ hiện ở Board.`}</p>
+                      <h2 id="backlog" className="text-[1.0625rem] leading-6 font-bold">Backlog <span className="ml-1 text-sm font-semibold text-(--text-2) tabular-nums">{backlog.tasks.length}<span className="sr-only"> task</span></span></h2>
+                      <p className="text-[0.8125rem] text-(--text-2)">Việc chưa vào Sprint nào, việc cần trước nằm trên.{finished > 0 && ` ${finished} việc đã xong chỉ hiện ở Board.`}</p>
                     </div>
                     {plus(backlog)}
                   </div>
@@ -124,11 +124,11 @@ function SprintHead({ sprint, tasks, work, box, mayStart, extra }: SprintHeadPro
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <div className="min-w-[180px] flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Heading id={`sprint-${sprint.id}`} className="text-[17px] leading-6 font-bold wrap-anywhere">{sprint.name}</Heading>
+            <Heading id={`sprint-${sprint.id}`} className="text-[1.0625rem] leading-6 font-bold wrap-anywhere">{sprint.name}</Heading>
             {sprint.state === "active" && <Badge tone={left.late ? "overdue" : "progress"}>{left.text}</Badge>}
             {sprint.state === "completed" && <Badge tone="completed">Đã xong</Badge>}
           </div>
-          <p className="text-[13px] text-(--text-2)">{sprint.state === "active" ? "Đang chạy" : sprint.state === "upcoming" ? "Sắp tới" : "Đã kết thúc"}, {spanText(sprint, today)}</p>
+          <p className="text-[0.8125rem] text-(--text-2)">{sprint.state === "active" ? "Đang chạy" : sprint.state === "upcoming" ? "Sắp tới" : "Đã kết thúc"}, {spanText(sprint, today)}</p>
           {sprint.goal && <p className="mt-1 text-sm wrap-anywhere whitespace-pre-line">{sprint.goal}</p>}
         </div>
         <div className="flex items-center gap-2">
@@ -142,7 +142,7 @@ function SprintHead({ sprint, tasks, work, box, mayStart, extra }: SprintHeadPro
           </Menu>
         </div>
       </div>
-      <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{command.failure}</p>
+      <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{command.failure}</p>
       {total > 0 && <Progress label="Đã xong" value={done} max={total} valueText={`${done}/${total} task${points ? `, ${donePoints}/${points} điểm` : ""}`} />}
       <SprintSheet open={editing} onOpenChange={setEditing} work={work} sprint={sprint} />
       {sprint.state === "active" && <CompleteSprint open={ending} onOpenChange={setEnding} sprint={sprint} work={work} />}
@@ -163,7 +163,7 @@ function Completed({ sprints, work, view, box, mayReopen }: { sprints: SprintDTO
   const [open, setOpen] = useState(false), id = useId();
   return (
     <section>
-      <h2><button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="flex min-h-9 w-full items-center gap-2 rounded-xl text-left text-[15px] font-bold pointer-coarse:min-h-11">
+      <h2><button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="flex min-h-9 w-full items-center gap-2 rounded-xl text-left text-[0.9375rem] font-bold pointer-coarse:min-h-11">
         <ChevronDown aria-hidden className={cn("size-4 shrink-0", !open && "-rotate-90")} />Sprint đã xong <span className="text-sm font-semibold text-(--text-2) tabular-nums">{sprints.length}</span>
       </button></h2>
       <div id={id} className="grid gap-6 not-empty:mt-3">

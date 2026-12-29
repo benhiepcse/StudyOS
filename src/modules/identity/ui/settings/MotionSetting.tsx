@@ -10,9 +10,9 @@ const LEVELS = [{ value: "off" as const, label: "Tắt" }, { value: "calm" as co
 export function MotionSetting() {
   return (
     <div className="grid gap-1.5">
-      <p className="text-[13px] font-semibold">Chuyển động của nền</p>
+      <p className="text-[0.8125rem] font-semibold">Chuyển động của nền</p>
       <Segmented label="Chuyển động của nền" options={LEVELS} value={useMotion()} onValueChange={setMotion} />
-      <p className="text-[13px] text-(--text-2)">Đầy đủ thì nền còn lệch nhẹ theo chuột. Máy chạy chậm hoặc nóng thì nên để Tắt. Nếu máy đang bật Giảm chuyển động, nền luôn đứng yên.</p>
+      <p className="text-[0.8125rem] text-(--text-2)">Đầy đủ thì nền còn lệch nhẹ theo chuột. Máy chạy chậm hoặc nóng thì nên để Tắt. Nếu máy đang bật Giảm chuyển động, nền luôn đứng yên.</p>
     </div>
   );
 }

@@ -1,8 +1,10 @@
 "use client";
 
-import { ChevronLeft, CircleAlert, SearchX, Trash2 } from "lucide-react";
+import { ChevronLeft, CircleAlert, Play, SearchX, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useStudyNow } from "@/modules/focus/queries";
+import { DoSoon } from "@/modules/scheduling/ui/DoSoon";
 import { api } from "@/shared/http/client";
 import { isCode, messageOf } from "@/shared/http/problems";
 import { useLeaveGuard } from "@/shared/http/useLeaveGuard";
@@ -51,7 +53,7 @@ const Gone = () => (
 );
 
 function Loaded({ task, gone }: { task: TaskDTO; gone: boolean }) {
-  const router = useRouter(), { timezone } = usePerson();
+  const router = useRouter(), { timezone } = usePerson(), { study, starting } = useStudyNow();
   const [deleting, setDeleting] = useState(false);
   const [moving, setMoving] = useState<TaskStatus | null>(null);
   const [note, setNote] = useState("");
@@ -87,7 +89,7 @@ function Loaded({ task, gone }: { task: TaskDTO; gone: boolean }) {
   const status = moving ?? task.status;
   return (
     <>
-      <PageHeader title={task.title} actions={<><Back /><Button variant="danger" onClick={() => setDeleting(true)}><Trash2 aria-hidden />Xóa</Button></>} />
+      <PageHeader title={task.title} actions={<><Back />{status !== "completed" && <><Button loading={starting} onClick={() => void study(`task:${task.id}`)}><Play aria-hidden />Học ngay</Button><DoSoon task={{ taskId: task.id }} /></>}<Button variant="danger" onClick={() => setDeleting(true)}><Trash2 aria-hidden />Xóa</Button></>} />
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr] lg:gap-6 xl:grid-cols-[minmax(0,720px)_minmax(0,1fr)]">
         <Card aria-label="Chi tiết task" className="lg:order-1">
           <form ref={form.formRef} noValidate aria-label="Chi tiết task" className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
@@ -95,7 +97,7 @@ function Loaded({ task, gone }: { task: TaskDTO; gone: boolean }) {
             <FormNotes form={form} />
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <Button type="submit" variant="primary" loading={form.saving}>Lưu thay đổi</Button>
-              <p role="status" className="text-[13px] font-medium text-(--glass-success-ink)">{note}</p>
+              <p role="status" className="text-[0.8125rem] font-medium text-(--glass-success-ink)">{note}</p>
             </div>
           </form>
         </Card>

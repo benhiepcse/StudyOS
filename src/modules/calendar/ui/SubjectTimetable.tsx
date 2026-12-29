@@ -53,9 +53,9 @@ export function SubjectTimetable({ subjectId }: { subjectId: string }) {
               return (
                 <li key={series.id} data-row className="flex min-h-11 items-center gap-2 border-b border-(--separator) py-2 last:border-0">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] leading-5 font-medium">{name}{series.timezone !== timezone && <span className="text-[13px] font-normal text-(--text-2)"> (giờ {series.timezone})</span>}</p>
-                    <p className="mt-0.5 text-[13px] wrap-anywhere text-(--text-2)">{[series.location, INTERVALS[series.intervalWeeks - 1]].filter(Boolean).join(" · ")}</p>
-                    <p className="text-[13px] text-(--text-2)">{ended(series) ? "Đã kết thúc, " : ""}{showDate(series.startDate)} – {showDate(series.endDate)}</p>
+                    <p className="text-[0.9375rem] leading-5 font-medium">{name}{series.timezone !== timezone && <span className="text-[0.8125rem] font-normal text-(--text-2)"> (giờ {series.timezone})</span>}</p>
+                    <p className="mt-0.5 text-[0.8125rem] wrap-anywhere text-(--text-2)">{[series.location, INTERVALS[series.intervalWeeks - 1]].filter(Boolean).join(" · ")}</p>
+                    <p className="text-[0.8125rem] text-(--text-2)">{ended(series) ? "Đã kết thúc, " : ""}{showDate(series.startDate)} – {showDate(series.endDate)}</p>
                   </div>
                   <Menu align="end" trigger={<IconButton label={`Tùy chọn cho ${name}`}><Ellipsis aria-hidden /></IconButton>}>
                     <MenuItem icon={<ListOrdered aria-hidden />} onSelect={() => open("sessions")}>Xem các buổi</MenuItem>

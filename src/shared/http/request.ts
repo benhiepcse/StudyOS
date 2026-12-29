@@ -13,10 +13,13 @@ export async function respond(request: Request, run: () => Promise<unknown>): Pr
     return data instanceof Response ? data : reply(200, { data: data ?? null });
   } catch (error) {
     if (!(error instanceof ApiError)) logUnexpected(requestId, request.method, error);
-    const { code, status, message, details } = error instanceof ApiError ? error : new ApiError("INTERNAL", 500);
+    const { code, status, message, details } = error instanceof ApiError ? error : overloaded(error) ? new ApiError("BUSY", 503) : new ApiError("INTERNAL", 500);
     return reply(status, { error: { code, message, details } });
   }
 }
+
+/** Postgres dừng một câu vì quá lâu (57014), chờ khóa quá lâu (55P03), hoặc hết kết nối (53300). */
+const overloaded = (error: unknown) => error instanceof Error && "code" in error && ["57014", "55P03", "53300"].includes(String(error.code));
 
 /** `Origin` có mặt và đúng là trang của ứng dụng. */
 export function sameOrigin(request: Request): boolean {

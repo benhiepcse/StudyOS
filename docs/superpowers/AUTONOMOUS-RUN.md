@@ -35,6 +35,7 @@ và hạn chế thì tự giải quyết, không cần báo. Lệnh này thay qu
 - Task 3: lỗi tab Chromium sập vài lần khi kiểm thử, chưa rõ nguyên nhân, không lặp lại được sau 850 lượt. Xem lại khi review Task 3.
 - 23/12 20:08 · Task 6a viết xong, đang review bảo mật. Link khôi phục mật khẩu chỉ mở được trên trình duyệt đã yêu cầu; màn hình sẽ ghi rõ điều này.
 - Đợt 13 cần: SMTP riêng, bật chuyển tiếp địa chỉ IP trong Supabase, khóa `sb_secret_`, giới hạn số lần đoán mật khẩu theo từng tài khoản.
+- Đợt 13: chủ app đã bỏ giới hạn độ dài mật khẩu (26/12). Trước khi lên mạng: hỏi lại, và bắt buộc có giới hạn số lần đoán theo tài khoản.
 - 23/12 · Product Owner bỏ chức năng đăng ký: tài khoản do Product Owner cấp, người dùng tự đổi mật khẩu sau. Tôi bỏ luôn đăng nhập Google, vì nó mở thêm một đường tạo tài khoản. Tạo tài khoản bằng lệnh `npm run user:create`.
 - 23/12 20:2x · Task 3 xong (commit 697caa5): 76/76 test đơn vị, 77/77 test trình duyệt theo báo cáo của agent. Đang review. Lỗi sập tab Chromium vẫn chưa rõ nguyên nhân.
 - 23/12: Task 3 đạt review. Lỗi sập tab Chromium khi kiểm thử chưa rõ nguyên nhân: 0 lần trong 153 vòng thử lại; mở lại nếu gặp trên màn hình thật.
@@ -97,3 +98,52 @@ và hạn chế thì tự giải quyết, không cần báo. Lệnh này thay qu
   Bước tối ưu: chỉ vẽ lại phần đổi. Nhóm thường chỉ có vài chục task nên chưa ảnh hưởng.
 - 25/12: Máy chủ Đợt 10 viết xong ở `dot-10`, đang review. Mỗi server có `JOBS_TIMER=on` chạy bản này sẽ gửi nhắc thật cho mọi tài khoản trong database trên máy.
 - 25/12: Product Owner gửi skill apple-design. Luật chuyển động và các chỗ app còn thiếu: `docs/design-refs/chuyen-dong.md`. Agent làm màn hình phải đọc file này.
+- 26/12: **Đợt 11 (xếp lịch tự động) ghép vào Đợt 10.** Mười hai chỗ xung đột đã xử lý. Đối chiếu SCH-01 đến SCH-09: mỗi tiêu chí có bài kiểm tra ở
+  `tests/unit/scheduling*`, `tests/integration/scheduling.test.ts` hoặc `tests/e2e/scheduling.spec.ts`. Thêm 5 bài hướng dẫn (giờ rảnh, xếp tự động, cân bằng tuần, việc gấp, hoàn tác).
+  Sửa khi ghép: lưu nhắc hạn không còn làm form giờ học báo xung đột giả; tạo lại đề xuất thì dòng "không còn dùng được" mất ngay.
+- 26/12: **Bước tối ưu, đo trên máy phát triển, Chrome không màn hình, không có GPU.** "Chậm 4 lần" là CPU bị hãm. Đo một hai lần mỗi mục, nên coi là cỡ độ lớn.
+
+  | Việc | Trước | Sau |
+  |---|---|---|
+  | Mở một task, Board 1000 task | 1,6 giây (số đo 25/12) | 0,13–0,26 giây |
+  | Kéo thẻ qua cột khác, Board 1000 task, chậm 4 lần | khựng 850 ms | khựng 133 ms |
+  | Kéo thẻ, Board 200 task, chậm 4 lần | chưa đo | khung hình lâu nhất 33 ms |
+  | Cuộn Board, chậm 4 lần | 1000 task: 100 ms mỗi khung | không đổi; 200 task: 34 ms |
+
+  Chuyển trang lần đầu, chậm 4 lần: khựng lâu nhất 267 ms ở Hôm nay, lần sau 183 ms. Mở hộp Thêm task, chậm 4 lần: 483 ms lần đầu, khoảng 250 ms các lần sau, chủ yếu do
+  trình duyệt tính kiểu và dựng kính, chưa rút được. **Mục tiêu 50 ms mỗi khung vì vậy chưa đạt ở hai chỗ này trên máy chậm.** Mạng 10 Mbps, trễ 100 ms, chưa có bộ nhớ đệm: tiêu đề hiện sau
+  khoảng 0,5 giây (Hub 1 giây), tải xong sau 2–3 giây. Bấm Lưu một task: máy chủ trả lời sau 0,15 giây, danh sách mới về sau khoảng 0,3 giây.
+  Ngoài ra: ô đang chọn của `Segmented` chỉ trượt, không đổi cỡ, nên kính không phải vẽ lại; cỡ chữ theo cài đặt của trình duyệt (trừ thanh trên cùng và trang đăng nhập);
+  lịch của Hub chỉ tải khi mở.
+- Bước tối ưu, quyết định không làm: bỏ phần nhìn lại khỏi `/work` (tối đa 6 KB mỗi Sprint, còn 1000 task đã 499 KB); menu mở lại khi đang đóng vẫn chạy lại từ đầu, vì Radix chỉ chờ
+  animation chứ không chờ transition; bỏ vẽ thẻ ngoài màn hình (`content-visibility`): đo thấy cuộn chậm hơn gấp đôi.
+- 26/12: Kiểm tra toàn bộ: đơn vị 588/588, tích hợp 1108/1108, trình duyệt 383/390 ở lần đầu (1 bài bỏ qua). Sáu bài hỏng đã sửa và chạy lại đều qua. Lỗi thật trong đó:
+  hộp "Chỉ cho tôi" văng khỏi màn hình khi trang Cài đặt tải chậm; chữ mờ ở nền tối tại dòng "đã xong" của Timeline, ngày ở Thống kê, nút Xóa. Đầu trang ở nền tối có lớp bóng màu nền dưới chữ và nút.
+  Firefox và Safari dùng lớp phủ kính dày hơn. Bài kéo tờ giấy để đóng (`playground.spec.ts`) có thể hỏng khi máy quá tải; chạy riêng thì qua.
+- **Đợt 10 và Đợt 11 đóng.** Chưa kiểm chứng: Safari và điện thoại thật, máy yếu thật, hai người dùng thật cùng lúc.
+- 27/12: **Đợt 12 (12A, 12B, 12C) làm xong** ở nhánh `dot-12`, theo `specs/2026-12-24-dot-12-design.md`. Chỗ khác với thiết kế và kế hoạch:
+  - Bộ lập kế hoạch học đứng riêng, vì Planning Engine (PE-1 đến PE-4) đang chờ Product Owner quyết. Nó dùng lại giờ rảnh, lịch trống và cách tìm chỗ của Đợt 11.
+  - Kế hoạch không có trạng thái nháp: bản xem trước không được lưu, xác nhận xong mới ghi. Nội dung nằm ở bảng `study_plan_items`; "đã học" và số phút đã xếp được tính ra, không lưu.
+  - Thêm loại phiên `group` (ôn cả nhóm chương). Phần luyện dưới 25 phút được gộp vào phiên học.
+  - Việc lặp lại bị lỡ nhiều ngày chỉ giữ lần mới nhất. Product Owner chưa trả lời có muốn giữ hết hay không.
+- 27/12: Lỗi thật tìm thấy khi kiểm tra Đợt 12, đã sửa: chuyển chỗ một bài nhiều lần liền nhau thì lần sau bị báo nhầm "vừa được sửa ở nơi khác", hoặc danh sách cũ đè lên thứ tự mới
+  (các lần chuyển đang chờ nay được đặt chồng lên dữ liệu tải về, `withMoves` ở `tree.ts`); chữ phụ, chữ màu nhấn và chữ báo nguy trên kính nhuộm ở mức đục gấp đôi chỉ đạt 3,8–4,2:1.
+- 27/12: Kiểm tra Đợt 12: đơn vị 636/636; tích hợp 1155/1156 ở lần chạy chung, bài còn lại quá giờ khi máy bận và chạy riêng thì qua. Trình duyệt, lượt chính trên bản build: 401 qua, 4 hỏng, 1 bỏ qua (bài chụp ảnh
+  hướng dẫn, chỉ chạy khi gọi); lượt giao diện kính: 107 qua, 2 hỏng; Firefox 3/3, WebKit 3/3. Các bài hỏng đã sửa và chạy lại đều qua; sau khi sửa chỉ chạy lại các bài liên quan, không chạy lại toàn bộ.
+  Phép đo "tối đa 15 mặt kính" trước đây đếm cả thẻ ngoài màn hình; nay đếm số nhìn thấy cùng lúc ở mọi vị trí cuộn, đúng như quy định.
+- **Đợt 12 đóng.** Chưa kiểm chứng: Safari và điện thoại thật, máy yếu thật, dùng một kế hoạch học trong nhiều tuần thật. Dừng ở đây: Đợt 13 và Planning Engine chờ Product Owner.
+- 27/12: **Tối ưu độ mượt, đo bằng Chrome thật có GPU (RTX 4060 Laptop, màn hình 144 Hz).** Lần đo 26/12 không có GPU nên không thấy chỗ nghẽn chính: tấm bản đồ bẻ cong của
+  mỗi thẻ kính lớn, vẽ đúng cỡ thẻ, bị trình duyệt xử lý lại ở mọi khung hình. Giờ thẻ có cạnh ngắn từ 120 px dùng bản đồ nhỏ hơn 2–3 lần mỗi chiều (`liquidGlass.ts`); kính vẫn bẻ cong khi cuộn.
+
+  | Việc (khung/giây, lần tốt nhất trong các lần đo) | Trước | Sau |
+  |---|---|---|
+  | Cuộn trang môn | 33 | 83 |
+  | Cuộn Cài đặt | 50 | 132 |
+  | Cuộn Task / Ghi chú | 75 / 79 | 144 / 144 |
+  | Mở Tìm nhanh / menu tài khoản | 84 / 81 | 137 / 132 |
+  | Rê chuột trên thanh | 72 | 134 |
+  | Đổi sáng/tối | 74 | 133 |
+
+  Chưa rút được: hộp Thêm task cần khoảng 50 ms trước khung hình đầu. Trình duyệt mới tinh khựng 0,3–0,7 giây ở lần đầu mở mỗi loại màn hình vì phải dựng hiệu ứng; từ lần mở trình duyệt sau
+  phần lớn còn 35–60 ms. Chưa đo trên máy yếu, điện thoại thật, Safari và Firefox.
+  Kiểm tra: đơn vị 638/638; trình duyệt 265 qua, 1 bỏ qua, 1 hỏng do bài kiểm tra mới viết sai (đã viết lại, `glass.spec.ts` chạy lại 23/23). Chỉ chạy các bài về kính, giao diện chung và màn hình chính.

@@ -49,11 +49,11 @@ function ToastCard({ id, open, title, description, tone, action }: ToastItem) {
         {tone && <Icon aria-hidden className="size-5 shrink-0" style={{ color: tone === "error" ? "var(--glass-danger-ink)" : "var(--glass-success-ink)" }} />}
         <div className="min-w-0 flex-1">
           <T.Title className="text-sm font-semibold">{title}</T.Title>
-          {description && <T.Description className="text-[13px] text-(--text-2)">{description}</T.Description>}
+          {description && <T.Description className="text-[0.8125rem] text-(--text-2)">{description}</T.Description>}
         </div>
         {action && (
           <T.Action altText={action.label} onClick={action.onClick}
-            className="h-8 shrink-0 rounded-full bg-(--flat-chip) px-3 text-[13px] font-semibold text-(--glass-accent-ink) pointer-coarse:h-11">
+            className="h-8 shrink-0 rounded-full bg-(--flat-chip) px-3 text-[0.8125rem] font-semibold text-(--glass-accent-ink) pointer-coarse:h-11">
             {action.label}
           </T.Action>
         )}

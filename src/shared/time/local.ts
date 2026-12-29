@@ -25,11 +25,17 @@ export const weekdayOf = (date: string) => utc(date).getUTCDay();
 export const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 export const WEEKDAY_NAMES = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 
+const clocks = new Map<string, Intl.DateTimeFormat>(); // making one takes far longer than using it
 /** Ngày và giờ địa phương của một thời điểm, theo múi giờ trong HỒ SƠ. */
 export function localParts(instant: string | number, timezone: string): { date: string; time: string } {
-  const parts = new Intl.DateTimeFormat("en", {
-    timeZone: timezone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
-  }).formatToParts(new Date(instant));
+  let clock = clocks.get(timezone);
+  if (!clock) {
+    clock = new Intl.DateTimeFormat("en", {
+      timeZone: timezone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+    });
+    if (clocks.size < 50) clocks.set(timezone, clock); // the server sees the zones of all its users
+  }
+  const parts = clock.formatToParts(new Date(instant));
   const of = (type: string) => parts.find((part) => part.type === type)!.value;
   return { date: `${of("year")}-${of("month")}-${of("day")}`, time: `${of("hour")}:${of("minute")}` };
 }
@@ -68,4 +74,10 @@ export function monthWeeks(date: string, weekStart: number): string[][] {
   const first = `${date.slice(0, 8)}01`;
   const start = addDays(first, -((weekdayOf(first) - weekStart + 7) % 7));
   return Array.from({ length: 6 }, (_, week) => Array.from({ length: 7 }, (_, day) => addDays(start, week * 7 + day)));
+}
+
+/** "1 giờ 30 phút", "2 giờ", "45 phút" */
+export function minutesText(minutes: number): string {
+  const hours = Math.floor(minutes / 60), rest = minutes % 60;
+  return [hours && `${hours} giờ`, (rest || !hours) && `${rest} phút`].filter(Boolean).join(" ");
 }

@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { GradesScreen } from "@/modules/grades/ui/GradesScreen";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Điểm · StudyOS" };
-
+/** Scores are in each subject. The old address still leads somewhere. */
 export default function GradesPage() {
-  return <GradesScreen />;
+  redirect("/subjects");
 }

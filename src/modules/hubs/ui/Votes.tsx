@@ -89,7 +89,7 @@ function Ballot({ vote, box }: { vote: VoteDTO; box: RefObject<HTMLElement | nul
           </div>
         </>
       ) : <p className="text-sm">{vote.cannotVote === "target" ? "Bạn không được bỏ phiếu, vì biểu quyết này là về bạn." : "Bạn không có phiếu, vì bạn vào nhóm sau khi biểu quyết này mở."}</p>}
-      <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{command.failure}</p>
+      <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{command.failure}</p>
       {vote.canCancel && <div><Button onClick={() => setWithdrawing(true)}>Rút biểu quyết</Button></div>}
       <ConfirmCommand<{ state: VoteState }> open={deciding} onOpenChange={setDeciding} returnFocus={box} danger title={`${title} ngay bây giờ?`} action="Đồng ý, làm ngay"
         description={`${decides ? "Phiếu của bạn là phiếu quyết định." : "Có người vừa đổi phiếu, nên phiếu của bạn chưa đủ để thông qua."} ${effectText(vote.action, person)}`} request={{ method: "PUT", path, body: { choice: "yes" } }} onDone={decided} />

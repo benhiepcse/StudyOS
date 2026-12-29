@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { InboxScreen } from "@/modules/tasks/ui/InboxScreen";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Inbox · StudyOS" };
-
+/** What was in the Inbox are tasks without a subject and a due date. The old address leads to them. */
 export default function InboxPage() {
-  return <InboxScreen />;
+  redirect("/tasks?status=inbox");
 }

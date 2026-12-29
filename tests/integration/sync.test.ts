@@ -197,11 +197,12 @@ describe("kênh đồng bộ", () => {
     );
   });
 
-  it("báo trong 3 giây với ít nhất 95 trên 100 thay đổi", async () => {
+  // Hai lần báo cách nhau ít nhất 1,5 giây (GAP_MS), nên mỗi thay đổi ở đây gồm cả phần chờ đó.
+  it("báo trong 3 giây với ít nhất 19 trên 20 thay đổi", async () => {
     const one = await device(a);
     await connected(one);
     const times: number[] = [];
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 20; i++) {
       const count = one.onChange.mock.calls.length;
       const start = performance.now();
       await change(a);
@@ -209,7 +210,7 @@ describe("kênh đồng bộ", () => {
       times.push(performance.now() - start);
     }
     times.sort((x, y) => x - y);
-    console.log(`Đồng bộ ở máy này, từ lúc bắt đầu lưu đến lúc máy kia được báo: p50 ${Math.round(times[49])} ms, p95 ${Math.round(times[94])} ms`);
-    expect(times[94]).toBeLessThan(3000);
+    console.log(`Đồng bộ ở máy này, từ lúc bắt đầu lưu đến lúc máy kia được báo: p50 ${Math.round(times[9])} ms, p95 ${Math.round(times[18])} ms`);
+    expect(times[18]).toBeLessThan(3000);
   }, 60_000);
 });

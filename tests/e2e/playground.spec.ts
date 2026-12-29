@@ -609,6 +609,23 @@ test("a switch can be pressed, dragged and toggled with the space bar", async ({
   await expect(knob).not.toBeChecked();
 });
 
+test("a short flick turns the switch, a short slow pull does not", async ({ page }) => {
+  const knob = page.getByRole("switch", { name: "Nhắc giờ vào lớp" });
+  await knob.scrollIntoViewIfNeeded();
+  const { x, y } = (await knob.boundingBox())!;
+  const pull = async (rest: number) => {
+    await page.mouse.move(x + 14, y + 13);
+    await page.mouse.down();
+    await page.mouse.move(x + 21, y + 13, { steps: 3 }); // less than half of the way
+    await page.waitForTimeout(rest);
+    await page.mouse.up();
+  };
+  await pull(200);
+  await expect(knob).not.toBeChecked();
+  await pull(0);
+  await expect(knob).toBeChecked();
+});
+
 test("after a drag of the switch its label still works", async ({ page }) => {
   const knob = page.getByRole("switch", { name: "Nhắc giờ vào lớp" });
   await knob.scrollIntoViewIfNeeded();
@@ -860,11 +877,11 @@ test.describe("on a touch screen", () => {
 test("the bar of the demo: the pill follows a press on a link and on a row of Thêm", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const nav = page.getByTestId("shell-demo").getByRole("navigation"), current = nav.locator("[aria-current]");
-  await nav.getByRole("link", { name: "Task" }).click();
-  await expect(current).toHaveText(["Task"]);
+  await nav.getByRole("link", { name: "Học tập" }).click();
+  await expect(current).toHaveText(["Học tập"]);
   await button(page, "Thêm màn hình khác").click();
-  await page.getByRole("menuitem", { name: "Inbox" }).click();
-  await expect(current).toHaveText(["Thêm"]);
+  await page.getByRole("menuitem", { name: "Thống kê" }).click();
+  await expect(current).toHaveAttribute("aria-label", "Thêm màn hình khác");
   await expect(page).toHaveURL(/ui-playground$/);
 });
 
@@ -874,7 +891,7 @@ test("the tab bar of the demo: five tabs, the rest in a sheet that gives the foc
   await bar.scrollIntoViewIfNeeded();
   await expect(bar.locator(".tab-bar__item")).toHaveText(["Hôm nay", "Lịch", "Task", "Hub", "Thêm"]);
   await button(bar, "Thêm màn hình khác").click();
-  await expect(page.getByRole("dialog", { name: "Màn hình khác" }).getByRole("link")).toHaveCount(7);
+  await expect(page.getByRole("dialog", { name: "Màn hình khác" }).getByRole("link")).toHaveCount(10);
   await page.keyboard.press("Escape");
   await expect(button(bar, "Thêm màn hình khác")).toBeFocused();
 });

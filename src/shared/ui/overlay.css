@@ -10,6 +10,10 @@
 @keyframes overlay-out { to { scale: var(--from, .92); box-shadow: none; } }
 @keyframes overlay-fade { from { opacity: 0; } }
 @keyframes overlay-fade-out { to { opacity: 0; } }
+/* The next step of a form comes from the right, the one before it from the left. */
+.form-step { --step: 20px; animation: form-step var(--time-settle) var(--ease-slide); }
+.form-step[data-back] { --step: -20px; }
+@keyframes form-step { from { opacity: 0; translate: var(--step) 0; } }
 @keyframes overlay-wait { to { visibility: visible; } }
 
 .overlay-dim {
@@ -46,6 +50,7 @@
 @keyframes toast-swipe { from { translate: var(--radix-toast-swipe-end-x) 0; } to { translate: calc(100% + 32px) 0; } }
 
 @media (prefers-reduced-motion: reduce) {
+  .form-step, .form-step[data-back] { --step: 0; }
   /* Nothing travels or grows, but it still fades. The panel itself only waits for that: see the top of this file. */
   :root :is(.overlay, .side-panel, .toast) { animation: none; transition: none; }
   :root :is(.overlay, .side-panel) > * { animation: overlay-fade var(--time-fade) ease-out; }

@@ -1,3 +1,4 @@
+import { minutesText } from "@/shared/time/local";
 import { COLORS } from "@/modules/academic/colors";
 import { dayLabel, localParts, showDate } from "@/shared/time/local";
 import { type ActivityDTO, HUB_ICONS } from "./domain";
@@ -26,8 +27,7 @@ export function timeLeft(until: string, now: number): string {
   if (minutes < 1) return "chưa đầy 1 phút";
   const days = Math.floor(minutes / 1440), hours = Math.floor(minutes / 60) % 24;
   if (days) return hours ? `${days} ngày ${hours} giờ` : `${days} ngày`;
-  if (hours) return minutes % 60 ? `${hours} giờ ${minutes % 60} phút` : `${hours} giờ`;
-  return `${minutes} phút`;
+  return minutesText(minutes);
 }
 
 /** Tên của việc được biểu quyết. `person` null khi tài khoản đó không còn. */
@@ -71,12 +71,12 @@ export interface Change { label: string; from: string; to: string }
 export interface ActivityText { text: string; changes: Change[] }
 
 /** Một dòng nhật ký thành câu. `diff` đến từ database và có thể có dạng mà bản này chưa biết, nên không tin vào kiểu nào. */
-export function activityText({ actor, action, resourceName, diff }: Pick<ActivityDTO, "actor" | "action" | "resourceName" | "diff">, me: string, timezone = "Asia/Ho_Chi_Minh"): ActivityText {
+export function activityText({ actor, action, resourceType, resourceName, diff }: Pick<ActivityDTO, "actor" | "action" | "resourceName" | "diff"> & Partial<Pick<ActivityDTO, "resourceType">>, me: string, timezone = "Asia/Ho_Chi_Minh"): ActivityText {
   const who = !actor ? "Thành viên đã rời" : actor.id === me ? "Bạn" : actor.name;
   const person = resourceName ?? "Một thành viên";
   const say = (text: string, changes: Change[] = []) => ({ text, changes });
   const label = typeof diff.label === "string" ? ` “${diff.label}”` : "";
-  const task = `task${label}`, sprint = `Sprint${label}`;
+  const task = `task${label}`, sprint = `Sprint${label}`, place = resourceType === "hub" ? "nhóm" : task;
   const changed = () => workChanges(diff, timezone);
   const item = typeof diff.item === "string" ? ` “${diff.item}”` : "", milestone = `mốc${label}`;
   const names = (value: unknown, lead: string) => (Array.isArray(value) && value.length ? ` ${lead} ${value.join(", ")}.` : "");
@@ -121,8 +121,10 @@ export function activityText({ actor, action, resourceName, diff }: Pick<Activit
     case "comment_added": return say(`${who} đã bình luận về ${task}.`);
     case "comment_edited": return say(`${who} đã sửa một bình luận về ${task}.`);
     case "comment_deleted": return say(`${who} đã xóa một bình luận về ${task}.`);
-    case "link_added": return say(`${who} đã thêm link${item} vào ${task}.`);
-    case "link_removed": return say(`${who} đã bỏ link${item} khỏi ${task}.`);
+    case "link_added": return say(`${who} đã thêm link${item} vào ${place}.`);
+    case "link_removed": return say(`${who} đã bỏ link${item} khỏi ${place}.`);
+    case "file_added": return say(`${who} đã thêm file${item} vào ${place}.`);
+    case "file_removed": return say(`${who} đã xóa file${item} khỏi ${place}.`);
     case "item_added": return say(`${who} đã thêm việc nhỏ${item} vào ${task}.`);
     case "item_edited": return say(`${who} đã sửa việc nhỏ${item} của ${task}.`, changed());
     case "item_removed": return say(`${who} đã xóa việc nhỏ${item} khỏi ${task}.`);

@@ -52,11 +52,11 @@ function OneGoal({ open, onOpenChange, goalId }: GoalFormProps) {
       loading={goalId && !goal ? <LoadNote what="mục tiêu" query={query} /> : undefined}>
       <Field label="Tên mục tiêu" autoComplete="off" maxLength={200} placeholder="Ví dụ: Đạt IELTS 7.5" value={values.title} error={problems.title} onChange={(e) => set({ title: e.target.value })} />
       <div>
-        <p aria-hidden className="mb-1.5 text-[13px] font-semibold">Mục tiêu theo</p>
+        <p aria-hidden className="mb-1.5 text-[0.8125rem] font-semibold">Mục tiêu theo</p>
         <Segmented label="Mục tiêu theo" options={PERIODS} value={values.period} onValueChange={(period) => set(changePeriod(values, period, today, weekStart))} />
       </div>
       <DateField label="Ngày cuối" {...{ today, weekStart }} value={values.dueOn} error={problems.dueOn} onValueChange={(dueOn) => set({ dueOn })} />
-      <GoalScope {...{ open, goal, values, set }} problem={problems.subjectIds ?? problems.taskIds} />
+      <GoalScope {...{ open, goal, values, set }} problem={problems.subjectIds ?? problems.taskIds ?? problems.topicIds} />
     </FormSheet>
   );
 }

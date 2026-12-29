@@ -3,7 +3,8 @@ import type postgres from "postgres";
 import { type ZodType, z } from "zod";
 import { getUserId } from "@/shared/auth/session";
 import { type Tx, withActor } from "@/shared/db/client";
-import { ApiError, invalid, PERSON_HEADER } from "./errors";
+import { ApiError, type ErrorCode, invalid, PERSON_HEADER } from "./errors";
+import { gate } from "./gate";
 import { nulPaths, parse, parseJson, respond, sameOrigin } from "./request";
 
 export type RouteHandler = (
@@ -18,10 +19,10 @@ type RouteOptions<I, O, R> = {
   /** Kiểm tra thân JSON; với GET là query string. */
   input?: ZodType<I>;
   /**
-   * Thay cho `input` khi thân là một file: quá `max` byte thì trả 413 mà không đọc hết. `read` chạy trước khi mở transaction,
+   * Thay cho `input` khi thân là một file: quá `max` byte thì trả 413 với mã `tooLarge` mà không đọc hết. `read` chạy trước khi mở transaction,
    * nên việc nặng như giải nén ảnh không giữ kết nối nào; kết quả của nó là `ctx.input`.
    */
-  file?: { max: number; read: (bytes: Buffer, ctx: Pick<Context<I>, "userId" | "params">) => Promise<I> };
+  file?: { max: number; tooLarge: ErrorCode; read: (bytes: Buffer, ctx: Pick<Context<I>, "userId" | "params">) => Promise<I> };
   /** Tham số trong đường dẫn; sai thì trả 404. Mặc định mọi tham số phải là UUID. */
   params?: ZodType<Record<string, string>>;
   /** Lệnh ghi: bắt buộc `Idempotency-Key`. Mọi method ngoài GET và HEAD luôn được coi là lệnh ghi. */
@@ -40,6 +41,11 @@ type RouteOptions<I, O, R> = {
   finish?: (data: O, ctx: Omit<Context<I>, "version" | "headers">) => Promise<R>;
 };
 
+/** Yêu cầu API chạy cùng lúc. Nhiều hơn số kết nối database, vì phần lớn thời gian của một yêu cầu là chờ Auth và Postgres. */
+const requests = gate(48, 2000, 10_000);
+/** Theo byte: một file 25 MB chiếm khoảng 100 MB trong lúc lưu, nên mỗi tiến trình mỗi lúc chỉ nhận một file cỡ đó. */
+const uploads = gate(30 * 1024 * 1024, 30, 60_000);
+
 const uuidParams = z.record(z.string(), z.guid());
 
 /**
@@ -48,7 +54,11 @@ const uuidParams = z.record(z.string(), z.guid());
  */
 export function route<I, O, R = O>(opts: RouteOptions<I, O, R>): RouteHandler {
   return (request, context) =>
-    respond(request, async () => handle(opts, request, (await context.params) ?? {}));
+    respond(request, async () => {
+      const params = (await context.params) ?? {}, run = () => requests(1, () => handle(opts, request, params));
+      // Chờ nhận file thì chờ ở ngoài, để không giữ chỗ của các yêu cầu nhỏ.
+      return opts.file ? uploads(Number(request.headers.get("content-length")) || opts.file.max, run) : run();
+    });
 }
 
 async function handle<I, O, R>(opts: RouteOptions<I, O, R>, request: Request, rawParams: Record<string, string>) {
@@ -72,7 +82,7 @@ async function handle<I, O, R>(opts: RouteOptions<I, O, R>, request: Request, ra
   const key = writing ? idempotencyKey(request) : undefined;
   const version = opts.versioned ? ifMatch(request) : undefined;
   const url = new URL(request.url);
-  const bytes = opts.file && (await readAtMost(request, opts.file.max));
+  const bytes = opts.file && (await readAtMost(request, opts.file));
   const body = bytes ? createHash("sha256").update(bytes).digest("hex") : reading ? "" : await request.text();
   const input = bytes ? await opts.file!.read(bytes, { userId, params }) : opts.input
     ? parse(opts.input, reading ? Object.fromEntries(url.searchParams) : parseJson(body))
@@ -111,8 +121,8 @@ async function once<O>(tx: Tx, userId: string, key: string, hash: string, run: (
 }
 
 /** Dừng ở byte đầu tiên vượt `max`, kể cả khi `Content-Length` thiếu hay nói dối. */
-async function readAtMost(request: Request, max: number): Promise<Buffer> {
-  const tooLarge = () => new ApiError("IMAGE_TOO_LARGE", 413);
+async function readAtMost(request: Request, { max, tooLarge: code }: { max: number; tooLarge: ErrorCode }): Promise<Buffer> {
+  const tooLarge = () => new ApiError(code, 413);
   if (Number(request.headers.get("content-length")) > max) throw tooLarge();
   const chunks: Uint8Array[] = [];
   let size = 0;

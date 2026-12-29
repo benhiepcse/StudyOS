@@ -58,7 +58,7 @@ export function ResetCard() {
         </>
       }>
       <PasswordField ref={password} label="Mật khẩu mới" autoComplete="new-password" placeholder="Nhập mật khẩu mới"
-        hint="Ít nhất 8 ký tự. Bấm hình con mắt để xem lại." error={invalid}
+        hint="Bấm hình con mắt để xem lại." error={invalid}
         onInput={() => { setInvalid(undefined); setFailure((old) => ({ ...old, shown: false })); }} />
       <AuthError text={failure.text} shown={failure.shown} attempt={failure.attempt} />
       <div className="auth-row">

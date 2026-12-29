@@ -92,6 +92,21 @@ describe("đọc số phiên bản", () => {
     expect(reads).toHaveBeenCalledTimes(9);
   });
 
+  it("tín hiệu dồn dập: cái đầu đọc ngay, các cái sau gộp thành một lần, và không bỏ sót cái cuối", async () => {
+    let syncRev = 1;
+    const { reads, onChange } = await start({ state: () => ({ syncRev }) });
+    for (syncRev = 2; syncRev < 12; syncRev++) {
+      channels[0].signal(syncRev);
+      await vi.advanceTimersByTimeAsync(20);
+    }
+    syncRev = 11;
+    expect(reads).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect([reads.mock.calls.length, onChange.mock.calls.length, onChange.mock.lastCall![0].syncRev]).toEqual([2, 2, 11]);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(reads).toHaveBeenCalledTimes(2);
+  });
+
   it("một lần đọc hỏng được thử lại, và lần đọc bị treo không chặn các lần sau", async () => {
     const { onChange } = await start({
       state: (n) => (n === 1 ? new Promise<never>(() => {}) : n === 2 ? refuse(500)() : { syncRev: 2 }),

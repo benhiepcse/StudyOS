@@ -94,10 +94,11 @@ test("every kind has its own icon and name; hours and weeks are those of the pro
   await makeEvent(page, { title: "Thi giữa kỳ", kind: "exam", ...span(TUE, "00:30", "02:00"), location: "Hội trường A" });
   await makeSeries(page);
   await open(page, WEEK);
-  for (const [name, date] of [["Hạn chót: Nộp báo cáo, 23:59", MON], ["Phiên làm việc: Nộp báo cáo, 14:00–15:30", MON], ["Sự kiện: Họp nhóm, 09:00–10:00", MON],
+  for (const [name, date] of [["Phiên làm việc: Nộp báo cáo, 14:00–15:30", MON], ["Sự kiện: Họp nhóm, 09:00–10:00", MON],
     ["Lịch thi: Thi giữa kỳ, 00:30–02:00, Hội trường A, Đã khóa", TUE], ["Buổi học: Toán, 07:30–09:30", MON]] as const) await expect(page.locator(`[data-date="${date}"]`).getByRole("button", { name })).toHaveCount(1);
   const icons = await page.locator("[data-item]").evaluateAll((all) => all.map((el) => el.querySelector("svg")!.innerHTML));
-  expect(new Set(icons).size).toBe(5);
+  expect(new Set(icons).size).toBe(4);
+  await expect(items(page, "Hạn chót")).toHaveCount(0);
   const line = (await page.locator('[data-time="14:00:00"]').last().boundingBox())!, block = (await items(page, "Phiên làm việc").boundingBox())!;
   expect(Math.abs(line.y - block.y)).toBeLessThan(3);
   const days = page.getByRole("columnheader");
@@ -142,18 +143,18 @@ test("a work session and an event are dragged and resized, and what is sent is t
   await expect.poll(async () => (await call<EventDTO>(page, "GET", `/events/${event.id}`)).startAt).toBe("2035-01-18T01:30:00.000Z");
 });
 
-test("deadlines, locked items and exams stay where they are, and nothing can be dropped among the deadlines", async ({ page }) => {
+test("locked items and exams stay where they are, and a deadline is not on the grid", async ({ page }) => {
   const block = await makeBlock(page, "Ôn chương 3", span(MON, "10:00", "11:00"), { due: at(FRI, "17:00") });
   await call(page, "PATCH", `/time-blocks/${block.id}`, { locked: true }, 1);
   await makeEvent(page, { title: "Thi giữa kỳ", kind: "exam", ...span(MON, "13:00", "14:00") });
   await makeEvent(page);
   await open(page, WEEK);
   const sent = writes(page);
-  for (const name of ["Phiên làm việc: Ôn chương 3", "Lịch thi", "Hạn chót"]) await drag(page, name, WED, "08:00");
+  for (const name of ["Phiên làm việc: Ôn chương 3", "Lịch thi"]) await drag(page, name, WED, "08:00");
   await expect(toast(page)).toContainText("Giờ thi luôn khóa trên lịch");
   await expect(items(page, "Thi giữa kỳ, 13:00–14:00", MON)).toBeVisible();
   await expect(items(page, "Ôn chương 3, 10:00–11:00", MON)).toBeVisible();
-  await expect(items(page, "Hạn chót", FRI)).toBeVisible();
+  await expect(items(page, "Hạn chót")).toHaveCount(0);
   const from = (await items(page, "Họp nhóm").boundingBox())!, row = (await page.locator(`[role=cell][data-date="${WED}"]`).first().boundingBox())!;
   await page.mouse.move(from.x + 30, from.y + 6);
   await page.mouse.down();
@@ -238,12 +239,12 @@ test("a conflict while the question is open: the newest version is loaded, and a
   await expect(items(page, "Toán, 13:00–15:00, B1", TUE)).toBeVisible();
 });
 
-test("pressing an item opens its form, and a deadline its task; going back shows the same week with the same filter", async ({ page }) => {
+test("pressing an item opens its form, and a task of the column its page; going back shows the same week with the same filter", async ({ page }) => {
   const task = await makeTask(page, "Nộp báo cáo", { due: at(MON, "17:00") });
   await call(page, "POST", "/time-blocks", { taskId: task.id, ...span(MON, "14:00", "15:30") });
   await makeEvent(page);
   await makeSeries(page);
-  await open(page, `${WEEK}&kinds=deadline,event,class,block`);
+  await open(page, `${WEEK}&kinds=event,class,block`);
   await items(page, "Phiên làm việc").click();
   await expect(dialog(page, "Sửa phiên")).toContainText("Nộp báo cáo");
   await page.keyboard.press("Escape");
@@ -253,11 +254,13 @@ test("pressing an item opens its form, and a deadline its task; going back shows
   await items(page, "Buổi học").click();
   await expect(dialog(page, "Sửa buổi nào?")).toContainText("Toán, T2, 08/01/2035, 07:30–09:30");
   await page.keyboard.press("Escape");
-  await items(page, "Hạn chót").click();
+  await page.getByRole("button", { name: "Nhiệm vụ", exact: true }).or(page.getByRole("region", { name: "Nhiệm vụ trong ngày" })).first().waitFor();
+  if (await page.getByRole("button", { name: "Nhiệm vụ", exact: true }).isVisible()) await button(page, "Nhiệm vụ").click();
+  await page.getByRole("link", { name: /Nộp báo cáo/ }).locator("visible=true").click();
   await expect(page).toHaveURL(new RegExp(`/tasks/${task.id}$`));
   await page.goBack();
-  await expect(items(page, "Hạn chót", MON)).toBeVisible();
-  await expect(button(page, "Lọc, đang chọn 4")).toBeVisible();
+  await expect(items(page, "Phiên làm việc", MON)).toBeVisible();
+  await expect(button(page, "Lọc, đang chọn 3")).toBeVisible();
 });
 
 test("an empty slot starts an event at that time; a day of a month starts one without a time", async ({ page }) => {
@@ -321,7 +324,7 @@ test("filters by kind and by subject; a subject hides what belongs to none", asy
   await expect(page.locator("[data-item]")).toHaveCount(1);
   await button(page, "Lọc, đang chọn 2").click();
   await page.getByRole("checkbox", { name: "Sự kiện" }).click();
-  await page.getByRole("checkbox", { name: "Hạn chót" }).click();
+  await page.getByRole("checkbox", { name: "Lịch thi" }).click();
   await expect(page.getByText("Không có mục nào khớp bộ lọc.")).toBeVisible();
   await button(page, "Bỏ lọc").click();
   await expect(page.locator("[data-item]")).toHaveCount(3);
@@ -346,7 +349,7 @@ test("back, forward, today and every view, each asking for no more days than it 
   await button(page, "Hôm nay").click();
   await expect(button(page, "Hôm nay")).toHaveCount(0);
   const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
-  await expect(page.locator("p").filter({ hasText: today })).toBeVisible();
+  await expect(page.locator("p").filter({ hasText: today }).first()).toBeVisible();
 });
 
 test("a work session without a place is not in the calendar, which says where it is", async ({ page }) => {

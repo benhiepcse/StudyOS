@@ -17,28 +17,30 @@ Khóa này có toàn quyền trên dữ liệu: không gửi cho ai, không ché
 
 ### Tạo tài khoản cho một người
 
-1. Hỏi **địa chỉ email thật** mà người đó đang dùng.
-2. Mở cửa sổ dòng lệnh trong thư mục dự án rồi gõ, thay email và tên. Tên đặt trong ngoặc kép:
+1. Chọn **tên tài khoản**: chữ thường không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới, ví dụ `nguyenvanan`. Hoặc dùng **địa chỉ email thật** của người đó, để họ tự lấy lại được mật khẩu qua thư.
+2. Mở cửa sổ dòng lệnh trong thư mục dự án rồi gõ, thay tên tài khoản và tên hiển thị. Tên hiển thị đặt trong ngoặc kép:
 
    ```
-   npm run user:create:live -- an@example.com "Nguyễn Văn An"
+   npm run user:create:live -- nguyenvanan "Nguyễn Văn An"
    ```
 
 3. Đọc dòng **Nơi tác động**. Dòng này phải ghi `APP THẬT` và đúng địa chỉ của bạn.
 4. Màn hình hiện một **mật khẩu tạm**. Chép lại ngay: nó chỉ hiện một lần và không được lưu ở đâu.
 
-Nếu email đó đã có tài khoản, lệnh báo như vậy và không thay đổi gì.
+Nếu tên hoặc email đó đã có tài khoản, lệnh báo như vậy và không thay đổi gì.
 
-**Không đặt ra một địa chỉ email.** Ai có hộp thư đó, hoặc sau này đăng ký được nó, đều có thể bấm quên mật khẩu rồi vào tài khoản. Nếu người dùng không có email, chỉ dùng địa chỉ thuộc tên miền do chính bạn quản lý. Gõ sai địa chỉ cũng nguy hiểm như vậy, nên kiểm tra kỹ trước khi nhấn Enter.
+Tài khoản chỉ có tên thì không nhận được thư. Quên mật khẩu thì phải nhờ bạn đặt lại.
+
+**Không đặt ra một địa chỉ email.** Ai có hộp thư đó, hoặc sau này đăng ký được nó, đều có thể bấm quên mật khẩu rồi vào tài khoản. Nếu người dùng không có email, hãy tạo tài khoản bằng tên. Gõ sai địa chỉ cũng nguy hiểm như vậy, nên kiểm tra kỹ trước khi nhấn Enter.
 
 ### Giao tài khoản
 
-- Gửi địa chỉ app, email và mật khẩu tạm bằng tin nhắn riêng, không gửi vào nhóm chung.
+- Gửi địa chỉ app, tên tài khoản (hoặc email) và mật khẩu tạm bằng tin nhắn riêng, không gửi vào nhóm chung.
 - Người nhận đăng nhập được ngay. Họ có thể tự đổi mật khẩu sau, nhưng app không bắt buộc. Nên nhắc họ đổi, vì bạn đã nhìn thấy mật khẩu tạm.
 
 ### Khi có người quên mật khẩu
 
-- Họ tự bấm quên mật khẩu ở trang đăng nhập rồi mở liên kết trong thư, trên đúng trình duyệt đã bấm.
+- Tài khoản có email: họ tự bấm quên mật khẩu ở trang đăng nhập rồi mở liên kết trong thư, trên đúng trình duyệt đã bấm.
 - Nếu họ không nhận được thư, hoặc địa chỉ không có hộp thư, bạn đặt lại giúp:
 
   ```
@@ -66,7 +68,7 @@ Muốn thử trước, dùng `npm run user:create` và `npm run user:reset-passw
 7. **Tắt "Secure password change"** (`security_update_password_require_reauthentication`). Tùy chọn này đòi mã gửi qua thư khi phiên đã quá 24 giờ. App không có bước đó, nên việc đổi mật khẩu sẽ báo lỗi.
 8. **Bật "Secure email change"**, để đổi email phải được xác nhận từ cả hộp thư cũ. Nếu tắt, ai lấy được một phiên đăng nhập có thể chuyển tài khoản sang hộp thư của họ.
 9. **Tắt đăng ký xác thực nhiều lớp** (Authentication > Multi-Factor: tắt hết). App không có bước nhập mã. Người lấy được một phiên đăng nhập có thể tự gắn thiết bị của họ; từ đó Auth từ chối mọi lần đổi hoặc đặt lại mật khẩu không có mã, nên chủ tài khoản không tự lấy lại được.
-10. **HTTPS**, vì cookie phiên có `Secure`. Đặt độ dài mật khẩu tối thiểu trong Supabase là 8, giống app.
+10. **HTTPS**, vì cookie phiên có `Secure`. **Mật khẩu ngắn:** theo yêu cầu của chủ app, bản trên máy nhận mật khẩu dài bao nhiêu cũng được (tối đa 72 byte, giới hạn của Auth). Trước khi đưa lên mạng phải hỏi lại chủ app, và giới hạn số lần đoán mật khẩu theo từng tài khoản: mật khẩu bốn chữ số chỉ có 10.000 khả năng.
 11. **`NEXT_PUBLIC_*`** được ghi cứng lúc build: đổi giá trị thì phải build lại.
 12. **Việc chạy sau câu trả lời.** Khi máy chủ thư chậm, app trả lời trước rồi gửi tiếp bằng `after()` của Next. Nơi triển khai phải cho phép việc này.
 13. **Thời gian chạy của API.** Nơi triển khai phải cho một yêu cầu API chạy ít nhất **20 giây**. Khi Auth chậm, đặt lại mật khẩu có thể mất khoảng 17 giây và đổi mật khẩu khoảng 15 giây. Bị cắt giữa chừng thì người dùng thấy lỗi dù mật khẩu có thể đã đổi.

@@ -60,7 +60,7 @@ function Loaded({ saved: cached }: { saved: BandsDTO }) {
       <FormNotes form={form} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button type="submit" variant="primary" loading={form.saving}>Lưu mức điểm</Button>
-        <p role="status" className="text-[13px] font-medium text-(--glass-success-ink)">{note}</p>
+        <p role="status" className="text-[0.8125rem] font-medium text-(--glass-success-ink)">{note}</p>
       </div>
     </form>
   );

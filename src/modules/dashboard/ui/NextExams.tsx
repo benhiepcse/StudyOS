@@ -23,12 +23,12 @@ export function NextExams({ exams, subjects, now }: { exams: ExamDTO[]; subjects
             const { date, time } = localParts(exam.startAt, timezone), subject = subjects?.find(({ id }) => id === exam.subjectId);
             return (
               <li key={exam.id} className="flex items-center gap-3 border-b border-(--separator) py-2.5 last:border-0">
-                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[10px] text-(--on-module) [&_svg]:size-[18px]" style={{ background: `var(--mod-${subject?.color ?? "exams"})` }}><GraduationCap /></span>
+                <span aria-hidden className="tile grid size-9 shrink-0 place-items-center rounded-[10px] text-(--on-module) [&_svg]:size-[18px]" style={{ backgroundColor: `var(--mod-${subject?.color ?? "exams"})` }}><GraduationCap /></span>
                 <div className="min-w-0 flex-1">
-                  <span className="block text-[15px] leading-5 font-medium wrap-anywhere">{exam.title}</span>
-                  <span className="block text-[13px] text-(--text-2)">{[subject?.name, `${time}, ${showDate(date)}`].filter(Boolean).join(" · ")}</span>
+                  <span className="block text-[0.9375rem] leading-5 font-medium wrap-anywhere">{exam.title}</span>
+                  <span className="block text-[0.8125rem] text-(--text-2)">{[subject?.name, `${time}, ${showDate(date)}`].filter(Boolean).join(" · ")}</span>
                 </div>
-                <span className="shrink-0 rounded-full bg-(--flat-chip) px-3 py-1 text-[13px] font-semibold">{countdown(exam, now, timezone).label}</span>
+                <span className="shrink-0 rounded-full bg-(--flat-chip) px-3 py-1 text-[0.8125rem] font-semibold">{countdown(exam, now, timezone).label}</span>
               </li>
             );
           })}

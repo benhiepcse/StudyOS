@@ -67,9 +67,9 @@ export function ReauthDialog({ email }: { email: string }) {
       <form id={formId} method="post" noValidate className="grid gap-3" onSubmit={submit}>
         <p className="text-sm wrap-anywhere">Tài khoản: <b className="font-semibold">{email}</b></p>
         {/* For password managers, which look for the name that belongs to the password. */}
-        <input type="email" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden="true" className="sr-only" />
+        <input type="text" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden="true" className="sr-only" />
         <PasswordField ref={password} label="Mật khẩu" autoComplete="current-password" error={problem} onInput={() => setProblem("")} />
-        <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{failure}</p>
+        <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{failure}</p>
       </form>
     </Dialog>
   );

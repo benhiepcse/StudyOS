@@ -24,41 +24,64 @@
   position: sticky; z-index: var(--z-shell); top: var(--bar-top); max-width: 1480px; margin-inline: auto;
   padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right));
 }
+.top-bar__body, .tab-bar__body { --elevation: var(--elevation-4); }
 .top-bar__body { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 8px 0 14px; }
 .top-bar__logo { display: flex; flex: none; align-items: center; gap: 9px; border-radius: 10px; font: 780 17px var(--font-title); letter-spacing: -.03em; }
-.top-bar__logo img { width: 34px; height: 34px; }
-.top-bar__nav { flex: 1; min-width: 0; margin-left: 10px; }
+.top-bar__nav { flex: 1; min-width: 0; }
 /* Its own layer, so that a pill on its way lies under the names and over the glass. */
-.top-bar__nav > ul { position: relative; isolation: isolate; display: flex; }
+.top-bar__nav > ul { position: relative; isolation: isolate; display: flex; justify-content: center; gap: 6px; }
+.top-bar__more { width: 44px; padding: 0; justify-content: center; }
 .top-bar__item {
   position: relative; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 15px; border-radius: 999px;
   font-size: 14.5px; font-weight: 600; white-space: nowrap; transition: color var(--time-quick);
 }
-.top-bar__item svg { width: 16px; height: 16px; }
-@media (hover: hover) { .top-bar__item:not([aria-current]):hover { color: var(--glass-accent-ink); } }
+.top-bar__item svg { width: 20px; height: 20px; }
+
+/* The screens of the open part. On a page that is itself one of them there is room beside its title and its buttons; on a page
+   inside one, and on a narrower screen, it has a row of its own. */
+.shell[data-sub] { position: relative; }
+.sub-nav { position: relative; z-index: 1; display: flex; justify-content: center; margin-top: 16px; height: 40px; pointer-events: none; }
+.sub-nav > ul {
+  position: relative; isolation: isolate; display: flex; padding: 3px; border-radius: 999px; pointer-events: auto;
+  background: var(--flat-trough); box-shadow: var(--recess);
+}
+.sub-nav__item {
+  position: relative; display: flex; align-items: center; height: 34px; padding: 0 16px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 600; white-space: nowrap; transition: color var(--time-quick);
+}
+/* Quieter than the pill of the bar above it: one strong colour is enough. */
+.sub-nav .nav-pill { background: light-dark(rgb(from var(--surface) r g b / .94), rgb(from var(--on-nav-pill) r g b / .17)); box-shadow: var(--raise); }
+.shell[data-sub] .shell__main { padding-top: 16px; }
+.shell[data-sub] { --shell-top: calc(var(--bar-top) + 60px + 16px + 40px + 16px + 44px + 16px); }
+@media (min-width: 1180px) {
+  .shell[data-sub="beside"] { --shell-top: calc(var(--bar-top) + 60px + 22px + 44px + 16px); }
+  .shell[data-sub="beside"] .sub-nav { margin: 24px 0 -64px; }
+  .shell[data-sub="beside"] .shell__main { padding-top: 22px; }
+}
+@media (max-width: 767.98px) {
+  .sub-nav { display: none; }
+  .shell[data-sub] { --shell-top: calc(var(--bar-top) + 60px + 16px + 32px + 12px); }
+  .shell[data-sub] .shell__main { padding-top: 22px; }
+}
+@media (hover: hover) { .top-bar__item:not([data-on="true"]):hover, .sub-nav__item:not([data-on="true"]):hover { color: var(--glass-accent-ink); } }
 .top-bar__tools { --flat-edge: transparent; display: flex; flex: none; align-items: center; gap: 6px; margin-left: auto; }
 
 /* The pill on the open screen, in both bars. */
 .nav-pill {
   position: absolute; z-index: -1; inset: 0 auto 0 0; width: 100%; border-radius: 999px; pointer-events: none; forced-color-adjust: none;
-  background: var(--nav-pill); box-shadow: inset 1px 1.5px 0 -.5px rgb(from var(--on-nav-pill) r g b / .55);
+  background: var(--gel-light), var(--nav-pill); box-shadow: var(--gel-shadow);
 }
-a.top-bar__item[aria-current], .top-bar__item[data-holds="true"], .tab-bar__item[aria-current] { color: var(--on-nav-pill); forced-color-adjust: none; }
+.top-bar__item[data-on="true"], .tab-bar__item[data-on="true"] { color: var(--on-nav-pill); forced-color-adjust: none; }
 
-/* "Thêm" has the pill only while the open screen has no place of its own. nav.ts has the same two widths. */
-.top-bar__item[data-holds="1180"] > .nav-pill, .top-bar__item[data-holds="900"] > .nav-pill { display: none; }
-@media (max-width: 1179.98px) {
-  .top-bar__item { padding-inline: 11px; }
-  [data-more="1180"] { display: none; }
-  .top-bar__item[data-holds="1180"] { color: var(--on-nav-pill); forced-color-adjust: none; }
-  .top-bar__item[data-holds="1180"] > .nav-pill { display: block; }
+/* From here on the parts stand in the middle of the bar, whatever is on its two sides. */
+@media (min-width: 1180px) {
+  .top-bar__logo, .top-bar__tools { flex: 1 1 0; }
+  .top-bar__nav { flex: none; }
+  .top-bar__tools { justify-content: flex-end; }
+  .top-bar__nav > ul { gap: 14px; }
 }
+@media (max-width: 1179.98px) { .top-bar__item { padding-inline: 13px; } }
 @media (max-width: 1023.98px) { .top-bar__logo > span { display: none; } }
-@media (max-width: 899.98px) {
-  [data-more="900"] { display: none; }
-  .top-bar__item[data-holds="900"] { color: var(--on-nav-pill); forced-color-adjust: none; }
-  .top-bar__item[data-holds="900"] > .nav-pill { display: block; }
-}
 @media (max-width: 767.98px) {
   .top-bar { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
   .top-bar__body { padding-left: 12px; }
@@ -67,6 +90,10 @@ a.top-bar__item[aria-current], .top-bar__item[data-holds="true"], .tab-bar__item
 }
 /* On a phone there is room for the name next to the logo again. */
 @media (min-width: 360px) and (max-width: 767.98px) { .top-bar__logo > span { display: inline; } }
+/* While the clock of a study session is in the bar, other things give way to it. The theme can also be changed in Settings. */
+@media (min-width: 360px) and (max-width: 767.98px) { .top-bar__body:has(.focus-clock) .top-bar__logo > span { display: none; } }
+@media (min-width: 768px) and (max-width: 1179.98px) { .top-bar__body:has(.focus-clock) .top-bar__item { padding-inline: 9px; } }
+@media (min-width: 768px) and (max-width: 1023.98px) { .top-bar__body:has(.focus-clock) .top-bar__tools .wide-only { display: none; } }
 
 /* A soft band behind the bars, so that what scrolls under them does not disturb their text. */
 .scroll-edge {
@@ -104,12 +131,15 @@ a.top-bar__item[aria-current], .top-bar__item[data-holds="true"], .tab-bar__item
 .tab-bar__item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab-bar__item svg { width: 21px; height: 21px; }
 
-@media (prefers-reduced-motion: reduce) { .top-bar__item, .tab-bar__item { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .top-bar__item, .sub-nav__item, .tab-bar__item { transition: none; } }
 @media (prefers-reduced-transparency: reduce) { .scroll-edge { -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 /* From one screen to another (Shell.tsx). Only the page moves; the bars are part of the root, which is shown as it is.
    Clicks go through to the bars while a page is on its way. */
 ::view-transition { pointer-events: none; }
+/* A page on its way is a picture cut loose from the backdrop, so its glass has nothing to blur. Working that out again for
+   every frame is what made the way jerky. The spreading theme is another matter: there the backdrop is in the picture. */
+:root:active-view-transition:not([data-spread]) .shell__main .glass > .glass__optic { -webkit-backdrop-filter: none; backdrop-filter: none; }
 ::view-transition-old(root) { display: none; }
 ::view-transition-new(root) { animation: none; }
 /* Light to dark and back (theme.ts): the new colours spread over the old ones. */
@@ -118,10 +148,10 @@ a.top-bar__item[aria-current], .top-bar__item[data-holds="true"], .tab-bar__item
 @keyframes theme-spread { from { clip-path: circle(0 at var(--spread-at)); } to { clip-path: circle(var(--spread-to) at var(--spread-at)); } }
 ::view-transition-old(.page-out) { animation: page-fade var(--time-exit) ease-out reverse both; }
 ::view-transition-new(.page-right), ::view-transition-new(.page-left), ::view-transition-new(.page-in), ::view-transition-new(.page-back) {
-  animation: page-fade var(--time-open) ease-out .05s both, page-move var(--time-settle) var(--ease-slide) .05s both;
+  animation: page-fade var(--time-quick) ease-out both, page-move var(--time-travel) var(--spring-calm) both;
 }
-::view-transition-new(.page-right) { --from: 36px; }
-::view-transition-new(.page-left) { --from: -36px; }
+::view-transition-new(.page-right) { --from: 28px; }
+::view-transition-new(.page-left) { --from: -28px; }
 ::view-transition-new(.page-in) { --size: .975; transform-origin: 50% min(50%, 40vh); }
 ::view-transition-new(.page-back) { --size: 1.02; transform-origin: 50% min(50%, 40vh); }
 @keyframes page-fade { from { opacity: 0; } }

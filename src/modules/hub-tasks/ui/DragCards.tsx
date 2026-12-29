@@ -1,7 +1,7 @@
 "use client";
 
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type CollisionDetection } from "@dnd-kit/core";
-import { createContext, use, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, use, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/shared/ui/utils";
 import type { HubTaskDTO } from "../domain";
 import { placeIn, sameSlot, slotOf, stepSlot, type Group, type Slot } from "../plan";
@@ -31,6 +31,9 @@ const findSlot: CollisionDetection = ({ active, pointerCoordinates: at, droppabl
   });
   return [{ id: best.id, data: { before: next?.dataset.task ?? null } }];
 };
+/** A card that is let go of glides to its place instead of jumping there. */
+const GLIDE = { duration: 220, easing: "cubic-bezier(.2, .9, .3, 1)" };
+const glides = () => typeof window !== "undefined" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 const quiet = { onDragStart: () => undefined, onDragOver: () => undefined, onDragEnd: () => undefined, onDragCancel: () => undefined };
 
 export interface DragCardsProps {
@@ -110,17 +113,19 @@ export function DragCards({ groups, stacked = false, onMove, onOpen, overlay, ch
     const slot = slotFrom(hits);
     return !old || old.byKey || sameSlot(old.slot, slot) ? old : { ...old, slot };
   });
+  // Moving the line draws no card anew: with 1000 tasks on the board that took most of a second on a slow computer.
+  const shown = drag?.groups ?? groups, cards = useMemo(() => children(shown), [children, shown]);
   return (
     <DndContext id={id} sensors={sensors} collisionDetection={findSlot} accessibility={{ announcements: quiet, screenReaderInstructions: { draggable: "" } }}
       onDragStart={({ active }) => { const task = groups.flatMap((group) => group.tasks).find((one) => one.id === active.id); if (task) start(task, false); }}
       onDragMove={({ collisions }) => track(collisions)} onDragOver={({ collisions }) => track(collisions)}
       onDragEnd={({ collisions }) => drop(slotFrom(collisions))} onDragCancel={cancel}>
       <DragContext value={{ drag, hint: `${id}-hint`, open: onOpen, onKeyDown, onBlur: () => { if (drag?.byKey) cancel(); } }}>
-        <div ref={box} tabIndex={-1} className="min-w-0 outline-none">{children(drag?.groups ?? groups)}</div>
+        <div ref={box} tabIndex={-1} className="min-w-0 outline-none">{cards}</div>
       </DragContext>
       <p id={`${id}-hint`} hidden>Enter để mở. Phím cách để nhấc thẻ, phím mũi tên để đổi chỗ, phím cách để thả, Esc để hủy.</p>
       <p role="status" aria-live="assertive" className="sr-only">{said}</p>
-      <DragOverlay dropAnimation={null}>{drag && !drag.byKey ? <div className="cursor-grabbing rounded-2xl bg-(--surface) shadow-(--glass-shadow)">{overlay(drag.task)}</div> : null}</DragOverlay>
+      <DragOverlay dropAnimation={glides() ? GLIDE : null}>{drag && !drag.byKey ? <div className="cursor-grabbing rounded-2xl bg-(--surface) shadow-(--glass-shadow)">{overlay(drag.task)}</div> : null}</DragOverlay>
     </DndContext>
   );
 }
@@ -156,7 +161,7 @@ export function CardList({ group, empty, className, children }: { group: Group; 
     <ul ref={setNodeRef} aria-label={group.name} className={cn("relative grid min-h-14 content-start gap-2.5", className)}>
       {children}
       {!group.tasks.length && (
-        <li className={cn("grid min-h-14 place-items-center rounded-2xl border border-dashed border-(--control-edge) px-3 text-[13px] text-(--text-2)", aimed && "border-2 border-solid border-primary")}>{empty}</li>
+        <li className={cn("grid min-h-14 place-items-center rounded-2xl border border-dashed border-(--control-edge) px-3 text-[0.8125rem] text-(--text-2)", aimed && "border-2 border-solid border-primary")}>{empty}</li>
       )}
       {aimed && drag.slot!.before === null && group.tasks.length > 0 && <li aria-hidden className="relative -mt-1.5 h-0"><Line /></li>}
     </ul>

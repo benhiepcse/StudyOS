@@ -36,7 +36,7 @@ export function HubTaskForm({ open, onOpenChange, work, sprint, onAdded }: { ope
         <Button variant="primary" type="submit" form={id} loading={form.saving}>Lưu task</Button>
       </>}>
       <form ref={form.formRef} id={id} noValidate className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <HubTaskFields task={null} members={work.members} sprints={work.data?.sprints ?? []} values={form.values} problems={form.problems} set={form.set} />
+        <HubTaskFields task={null} members={work.members} sprints={work.data?.sprints ?? []} busy={work.busy} values={form.values} problems={form.problems} set={form.set} />
         <FormNotes form={form} />
       </form>
     </Sheet>

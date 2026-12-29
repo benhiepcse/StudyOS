@@ -1,11 +1,12 @@
+import type { BlockKind } from "@/modules/study-plan/domain";
 import type { SubjectDTO } from "@/modules/academic/service";
-import type { TaskPriority } from "@/modules/tasks/domain";
+import type { TaskPriority, TaskStatus } from "@/modules/tasks/domain";
 
 /** Hub của một mục trên lịch riêng. */
 export type HubRef = { id: string; name: string; color: SubjectDTO["color"] };
 
-/** `OVERLAP`: trùng sự kiện, buổi học hoặc lịch họp nhóm. Hai phiên thì không bao giờ trùng nhau. */
-export type BlockConflict = "DEADLINE_MOVED" | "OVERLAP" | null;
+/** `BEFORE_LEARNING`: phiên ôn đứng trước lúc học xong bài đó. `OVERLAP`: trùng sự kiện, buổi học hoặc lịch họp nhóm. Hai phiên thì không bao giờ trùng nhau. */
+export type BlockConflict = "DEADLINE_MOVED" | "OVERLAP" | "BEFORE_LEARNING" | null;
 
 export type BlockDTO = {
   id: string;
@@ -27,6 +28,9 @@ export type BlockDTO = {
    */
   displaced: boolean;
   conflict: BlockConflict;
+  /** Phiên của kế hoạch học. */
+  studyPlanId: string | null;
+  studyKind: BlockKind | null;
   version: number;
 };
 
@@ -92,6 +96,9 @@ export type CalendarItem = {
   /** Task của hạn chót hoặc của phiên đã xong. Phiên của task đã xong chỉ được kết thúc sớm hơn. Với task nhóm là phần của mình
    * đã xong, hoặc task không còn là việc của mình. */
   completed: boolean;
+  /** Phiên của kế hoạch học. */
+  studyPlanId: string | null;
+  studyKind: BlockKind | null;
   /** Task cá nhân mà phiên hoặc hạn chót thuộc về. */
   taskId: string | null;
   /** Task nhóm mà phiên hoặc hạn chót thuộc về. */
@@ -124,6 +131,17 @@ export type UnscheduledItem = {
 };
 /** `items` có tối đa 100 mục; `total` đếm đủ. */
 export type UnscheduledDTO = { items: UnscheduledItem[]; total: number };
+
+/** Một dòng của cột Nhiệm vụ. Quy tắc nhóm: docs/superpowers/specs/2026-12-26-lich-nhiem-vu-design.md. */
+export type DailyItem = UnscheduledItem & {
+  group: "overdue" | "day" | "done";
+  /** Task nhóm: phần của mình. */
+  done: boolean;
+  /** Chỉ task cá nhân có; để mở lại đúng trạng thái. Task nhóm là null. */
+  status: TaskStatus | null;
+  progressPct: number;
+};
+export type DailyDTO = { date: string; items: DailyItem[] };
 
 type Span = { start: number; end: number };
 const toSpan = ({ startAt, endAt }: Interval): Span => ({ start: Date.parse(startAt), end: Date.parse(endAt) });

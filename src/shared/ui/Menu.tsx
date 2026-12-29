@@ -13,13 +13,14 @@ const PANEL = "overlay z-(--z-overlay) min-w-[200px] origin-(--radix-dropdown-me
 const SCROLL = "max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto p-1.5";
 const ROW = "flex min-h-8 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-sm -outline-offset-2 select-none data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-(--primary-tint) pointer-coarse:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0";
 
-/** A list of commands. `trigger` is the Button or IconButton that opens it, `gap` the px between the two. */
-export function Menu({ trigger, align = "start", gap = 8, children }: { trigger: ReactElement; align?: "start" | "end"; gap?: number; children: ReactNode }) {
+/** A list of commands. `trigger` is the Button or IconButton that opens it, `gap` the px between the two. `onClosed` runs
+    once the menu lets go of the focus, and gives it to something else than the trigger by `event.preventDefault()`. */
+export function Menu({ trigger, align = "start", gap = 8, onClosed, children }: { trigger: ReactElement; align?: "start" | "end"; gap?: number; onClosed?: (event: Event) => void; children: ReactNode }) {
   return (
     <M.Root>
       <M.Trigger asChild>{trigger}</M.Trigger>
       <M.Portal>
-        <M.Content asChild align={align} sideOffset={gap} collisionPadding={8}>
+        <M.Content asChild align={align} sideOffset={gap} collisionPadding={8} onCloseAutoFocus={onClosed}>
           <Glass material="elevated" radius={16} className={PANEL}>
             <InertPage />
             <div className={SCROLL}>{children}</div>

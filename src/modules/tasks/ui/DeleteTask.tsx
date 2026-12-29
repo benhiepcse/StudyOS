@@ -10,7 +10,7 @@ export function DeleteTask({ task, onDeleted, ...rest }: { task: TaskDTO; onDele
   return (
     // One dialog serves a whole list: another task must not get the save key or the failure of the one before.
     <ConfirmDelete key={task.id} {...rest} title="Xóa task này?" version={task.version}
-      description={`“${task.title}” sẽ bị xóa cùng checklist và mọi phiên học đã xếp cho nó. Không khôi phục được.`}
+      description={`“${task.title}” sẽ bị xóa cùng checklist và mọi phiên học đã xếp cho nó. ${task.repeat ? "Việc này cũng thôi lặp lại. " : ""}Không khôi phục được.`}
       run={async ({ version, idempotencyKey }) => {
         await remove(task, idempotencyKey, version);
         toast({ title: `Đã xóa “${task.title}”` });

@@ -89,7 +89,7 @@ export const HUB_ACTIONS = [
   "vote_opened", "ballot_cast", "vote_closed", "member_removed", "member_readmitted",
   "task_created", "task_edited", "task_moved", "task_deleted", "task_restored", "task_assigned",
   "sprint_created", "sprint_edited", "sprint_started", "sprint_completed", "sprint_reopened", "sprint_deleted",
-  "tasks_unassigned", "task_labeled", "comment_added", "comment_edited", "comment_deleted", "link_added", "link_removed",
+  "tasks_unassigned", "task_labeled", "comment_added", "comment_edited", "comment_deleted", "link_added", "link_removed", "file_added", "file_removed",
   "item_added", "item_edited", "item_removed", "label_created", "label_edited", "label_deleted",
   "milestone_created", "milestone_edited", "milestone_deleted", "avatar_changed", "avatar_removed",
 ] as const;
@@ -110,7 +110,8 @@ export type ActivityDTO = {
    * biểu quyết: `{action, targetId?}`, thêm `{state, reason?}` ở `vote_closed` và `{choice: {from, to}}` ở `ballot_cast`.
    * `task_*`, `sprint_*`: `label` là tên lúc đó, thêm `{trường: {from, to}}` của những gì đã đổi (`sprint` và `primary` là tên, không
    * phải mã); `task_assigned`: `added?`, `removed?` là tên người; `sprint_completed`: số liệu chốt và `movedTo`.
-   * `comment_*`, `link_*`, `item_*`, `task_labeled`: `resourceType` là `task`, `label` là tên task; `item` là tên của link hay việc nhỏ.
+   * `comment_*`, `link_*`, `file_*`, `item_*`, `task_labeled`: `resourceType` là `task`, `label` là tên task; `item` là tên của link, file hay việc nhỏ.
+   * `link_*` và `file_*` của cả Hub: `resourceType` là `hub` và không có `label`.
    * `tasks_unassigned`: `resourceName` là người vừa rời, `tasks` là tối đa 20 tên task, `count` là tổng số. */
   diff: Record<string, unknown>;
   createdAt: string;

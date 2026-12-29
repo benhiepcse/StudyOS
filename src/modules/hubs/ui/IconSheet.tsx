@@ -93,10 +93,10 @@ export function IconSheet({ open, onOpenChange, hub }: { open: boolean; onOpenCh
             {(picture || icon) && <Button onClick={() => set({ picture: null, icon: null })}><Type aria-hidden />Dùng chữ cái đầu</Button>}
           </div>
         </div>
-        <p role="status" className="text-[13px] wrap-anywhere text-(--text-2) empty:hidden">{chosen && !problem && `Ảnh mới: ${chosen.file.name}`}</p>
-        <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{problem}</p>
+        <p role="status" className="text-[0.8125rem] wrap-anywhere text-(--text-2) empty:hidden">{chosen && !problem && `Ảnh mới: ${chosen.file.name}`}</p>
+        <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{problem}</p>
         <div>
-          <p id={`${id}-icons`} className="mb-1.5 text-[13px] font-semibold">Biểu tượng có sẵn{!picture && icon && <>: <span className="font-normal">{HUB_ICONS.find(([key]) => key === icon)![1]}</span></>}</p>
+          <p id={`${id}-icons`} className="mb-1.5 text-[0.8125rem] font-semibold">Biểu tượng có sẵn{!picture && icon && <>: <span className="font-normal">{HUB_ICONS.find(([key]) => key === icon)![1]}</span></>}</p>
           <R.Root aria-labelledby={`${id}-icons`} value={picture ? "" : icon ?? ""} onValueChange={(key) => set({ icon: key as HubIconKey, picture: null })} className="grid grid-cols-4 gap-1 min-[400px]:grid-cols-8">
             {HUB_ICONS.map(([key, name]) => {
               const Icon = ICONS[key];

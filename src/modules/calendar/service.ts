@@ -27,15 +27,22 @@ export type BlockRow = Omit<BlockDTO, "startAt" | "endAt" | "conflict"> & {
   dueAt: Date | null;
   subjectId: string | null;
   taskCompleted: boolean;
+  early: boolean;
 };
 
-/** Task nhóm không còn là việc của mình thì phiên cũ của nó là lịch sử, như phiên của task đã xong. */
-const taskCompleted = (tx: Tx) => tx`coalesce(t.status = 'completed', h.done, true)`;
+/** Task nhóm không còn là việc của mình thì phiên cũ của nó là lịch sử, như phiên của task đã xong. Phiên ôn của kế hoạch học thì sống lâu hơn bài. */
+const taskCompleted = (tx: Tx) => tx`coalesce(t.status = 'completed' and b.study_kind is distinct from 'review', h.done, true)`;
+
+/** Phiên ôn đứng trước một phiên học của bài mà nó ôn. */
+const early = (tx: Tx) => tx`(b.study_kind in ('review', 'group', 'final') and exists (
+  select 1 from app.time_blocks l where l.study_plan_id = b.study_plan_id and l.study_kind in ('learn', 'practice') and l.deleted_at is null
+    and l.placement = 'placed' and l.end_at > b.start_at and (l.task_id = b.task_id or l.task_id = any (
+      select unnest(i.covers) from app.study_plan_items i where i.plan_id = b.study_plan_id and i.task_id = b.task_id))))`;
 
 /** Phiên mà người dùng thấy được. Phiên ẩn, và phiên `displaced` của task đã xong, coi như không tồn tại. */
 const visibleBlocks = (tx: Tx) => tx`
   select b.id, b.task_id as "taskId", b.hub_task_id as "hubTaskId", h.hub, coalesce(t.title, b.hub_task_title) as "taskTitle", b.start_at as "startAt", b.end_at as "endAt", b.locked,
-    b.placement = 'displaced' as displaced, b.version, coalesce(t.due_at, h.due_at) as "dueAt",
+    b.placement = 'displaced' as displaced, b.version, b.study_plan_id as "studyPlanId", b.study_kind as "studyKind", ${early(tx)} as early, coalesce(t.due_at, h.due_at) as "dueAt",
     t.subject_id as "subjectId", ${taskCompleted(tx)} as "taskCompleted"
   from app.time_blocks b left join app.tasks t on t.id = b.task_id left join ${myHubTasks(tx)} on h.id = b.hub_task_id
   where b.deleted_at is null and (b.placement = 'placed' or (b.placement = 'displaced' and not ${taskCompleted(tx)}))`;
@@ -47,9 +54,9 @@ const interval = ({ startAt, endAt }: BlockRow): Interval => ({
 
 /** `fixed` phải có mọi sự kiện, buổi học và lịch họp nhóm chạm vào phiên, kể cả ở phần nằm ngoài khoảng đang xem. */
 export function toBlock(row: BlockRow, fixed: Interval[]): BlockDTO {
-  const { dueAt, subjectId: _, taskCompleted: __, ...rest } = row;
+  const { dueAt, subjectId: _, taskCompleted: __, early: before, ...rest } = row;
   const block = { ...rest, ...interval(row) };
-  return { ...block, conflict: blockConflict(block, dueAt?.toISOString() ?? null, fixed) };
+  return { ...block, conflict: blockConflict(block, dueAt?.toISOString() ?? null, fixed) ?? (before ? "BEFORE_LEARNING" : null) };
 }
 
 /** Lịch cố định được đọc quanh cả phiên, không chỉ trong khoảng đang xem, nên mọi route báo cùng một `conflict`. */
@@ -130,7 +137,9 @@ export async function updateBlock(
   const zone = await profileZone(tx);
   const startAt = start ? instantAt(start, zone) : before.startAt;
   const endAt = end ? instantAt(end, zone) : before.endAt;
-  if (startAt.getTime() !== before.startAt.getTime() || endAt.getTime() !== before.endAt.getTime()) {
+  // Phiên học đã lỡ mà được dời tới lúc khác thì câu trả lời cũ không còn đúng.
+  const moved = startAt.getTime() !== before.startAt.getTime() || endAt.getTime() !== before.endAt.getTime();
+  if (moved) {
     if (before.locked) throw new ApiError("TIME_BLOCK_LOCKED", 409);
     const endsEarlier = startAt.getTime() === before.startAt.getTime() && endAt <= before.endAt;
     if (before.taskCompleted && !endsEarlier) throw new ApiError("TASK_COMPLETED", 409);
@@ -142,6 +151,8 @@ export async function updateBlock(
       end_at = ${endAt},
       locked = ${locked ?? before.locked},
       placement = ${start || end ? "placed" : tx`placement`},
+      origin = ${start || end ? "manual" : tx`origin`},
+      ${moved && endAt.getTime() > Date.now() ? tx`outcome = null, outcome_min = null,` : tx``}
       version = version + 1,
       updated_at = now()
     where id = ${id} and version = ${version} and deleted_at is null`.catch(overlapError);
@@ -171,11 +182,11 @@ function overlapError(error: unknown): never {
 
 // Task đổi trạng thái hoặc bị xóa. Gọi trong cùng transaction với lệnh đổi task ------------
 
-/** Task xong: phiên chưa bắt đầu được ẩn và nhả chỗ. Phiên đã bắt đầu là lịch sử, giữ nguyên. */
+/** Task xong: phiên chưa bắt đầu được ẩn và nhả chỗ, trừ phiên ôn của bài. Phiên đã bắt đầu là lịch sử, giữ nguyên. */
 export async function hideFutureBlocks(tx: WriteTx, taskId: string): Promise<void> {
   await tx`
     update app.time_blocks set placement = 'hidden', version = version + 1, updated_at = now()
-    where task_id = ${taskId} and placement = 'placed' and start_at > now() and deleted_at is null`;
+    where task_id = ${taskId} and placement = 'placed' and start_at > now() and deleted_at is null and study_kind is distinct from 'review'`;
 }
 
 /**

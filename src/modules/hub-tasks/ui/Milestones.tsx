@@ -63,7 +63,7 @@ export function Milestones({ hubId }: { hubId: string }) {
   const row = (one: MilestoneDTO) => (
     <li key={one.id} data-row="" className="flex min-h-14 items-center gap-2 border-b border-(--separator) py-1.5 last:border-0">
       <Checkbox className="min-w-0 flex-1" checked={ticked[one.id] ?? !!one.doneAt} onCheckedChange={(to) => void tick(one, to === true)}
-        label={<><span className={cn("block font-medium wrap-anywhere", one.doneAt && "font-normal text-(--text-2)")}>{one.title}<span className="sr-only">, </span></span><span className="block text-[13px] text-(--text-2)">{dayLabel(one.dueOn, today)}</span></>} />
+        label={<><span className={cn("block font-medium wrap-anywhere", one.doneAt && "font-normal text-(--text-2)")}>{one.title}<span className="sr-only">, </span></span><span className="block text-[0.8125rem] text-(--text-2)">{dayLabel(one.dueOn, today)}</span></>} />
       {!one.doneAt && one.dueOn < today && <Badge tone="overdue">Quá ngày</Badge>}
       <Menu align="end" trigger={<IconButton label={`Tùy chọn cho mốc ${one.title}`}><Ellipsis aria-hidden /></IconButton>}>
         <MenuItem icon={<Pencil aria-hidden />} onSelect={() => setAsked({ what: "edit", milestone: one, open: true })}>Sửa</MenuItem>
@@ -75,7 +75,7 @@ export function Milestones({ hubId }: { hubId: string }) {
   const close = (next: boolean) => setAsked((now) => now && { ...now, open: next });
   const target = asked && (list.find(({ id }) => id === asked.milestone.id) ?? asked.milestone);
   return (
-    <Part title="Mốc" side={work.data && <Button onClick={() => setAdding(true)}><Plus aria-hidden />Thêm mốc</Button>}>
+    <Part guide="hub-milestones" title="Mốc" side={work.data && <Button onClick={() => setAdding(true)}><Plus aria-hidden />Thêm mốc</Button>}>
       <div ref={box} tabIndex={-1} className="outline-none">
         {!work.data ? <QueryState what="mốc" error={work.error} retry={work.refetch} /> : (
           <>
@@ -84,7 +84,7 @@ export function Milestones({ hubId }: { hubId: string }) {
             <LongList label="Danh sách mốc" long={open.length + (showDone ? done.length : 0) > 6}>
               {open.length > 0 && <ul>{open.map(row)}</ul>}
               {done.length > 0 && (
-                <button type="button" aria-expanded={showDone} onClick={() => setShowDone(!showDone)} className="mt-1 flex min-h-9 items-center gap-1 rounded-full text-[13px] font-semibold text-(--glass-accent-ink) pointer-coarse:min-h-11">
+                <button type="button" aria-expanded={showDone} onClick={() => setShowDone(!showDone)} className="mt-1 flex min-h-9 items-center gap-1 rounded-full text-[0.8125rem] font-semibold text-(--glass-accent-ink) pointer-coarse:min-h-11">
                   <ChevronDown aria-hidden className={cn("size-4", !showDone && "-rotate-90")} />Đã xong ({done.length})
                 </button>
               )}

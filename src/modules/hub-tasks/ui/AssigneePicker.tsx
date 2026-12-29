@@ -19,14 +19,14 @@ export function AssigneePicker({ members, me, value, error, onValueChange }: { m
   return (
     <div className="grid gap-3">
       <fieldset aria-describedby={error ? `${id}-error` : undefined}>
-        <legend className="mb-1.5 text-[13px] font-semibold">Người làm</legend>
+        <legend className="mb-1.5 text-[0.8125rem] font-semibold">Người làm</legend>
         <div className="max-h-52 overflow-y-auto rounded-2xl bg-(--flat-trough) px-3 py-1.5">
           {listed.map(({ userId, name, status }) => (
             <Checkbox key={userId} checked={chosen(userId)} onCheckedChange={(on) => toggle(userId, on === true)}
               label={<span className="flex min-w-0 items-center gap-2"><Avatar name={name} className="size-6 text-xs" /><span className="min-w-0 wrap-anywhere">{name}{userId === me && " (bạn)"}{status !== "active" && " (đã rời nhóm)"}</span></span>} />
           ))}
         </div>
-        <p id={`${id}-error`} role="alert" className="mt-1.5 text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{error}</p>
+        <p id={`${id}-error`} role="alert" className="mt-1.5 text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{error}</p>
       </fieldset>
       {leads.length > 1 && (
         <Select label="Người chính" value={value.find(({ isPrimary }) => isPrimary)?.userId ?? NOBODY}

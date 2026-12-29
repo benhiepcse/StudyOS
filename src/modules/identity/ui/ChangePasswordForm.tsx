@@ -65,11 +65,11 @@ export function ChangePasswordForm({ onDone, email, className }: ChangePasswordF
     <form method="post" noValidate aria-label="Đổi mật khẩu" className={cn("grid gap-4", className)} onSubmit={submit}>
       {email && <input type="text" autoComplete="username" value={email} readOnly hidden />}
       <PasswordField ref={current} label="Mật khẩu hiện tại" autoComplete="current-password" error={problems.currentPassword} onInput={typing("currentPassword")} />
-      <PasswordField ref={fresh} label="Mật khẩu mới" autoComplete="new-password" hint="Ít nhất 8 ký tự." error={problems.newPassword} onInput={typing("newPassword")} />
+      <PasswordField ref={fresh} label="Mật khẩu mới" autoComplete="new-password" error={problems.newPassword} onInput={typing("newPassword")} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button type="submit" variant="primary" loading={saving}>Đổi mật khẩu</Button>
-        <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{failure}</p>
-        <p role="status" className="text-[13px] font-medium text-(--glass-success-ink)">{done && "Đã đổi mật khẩu. Các thiết bị khác đã bị đăng xuất."}</p>
+        <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{failure}</p>
+        <p role="status" className="text-[0.8125rem] font-medium text-(--glass-success-ink)">{done && "Đã đổi mật khẩu. Các thiết bị khác đã bị đăng xuất."}</p>
       </div>
     </form>
   );

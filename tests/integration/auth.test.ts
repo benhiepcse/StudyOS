@@ -11,6 +11,7 @@ import { GET as callback } from "@/app/auth/callback/route";
 import { config as proxyConfig, proxy } from "@/proxy";
 import { getUserId, requireUser } from "@/shared/auth/session";
 import { closeDb } from "@/shared/db/client";
+import { addressOf, passwordForAuth } from "@/shared/auth/account";
 import { admin, cleanup, createUser, recoveryLinks } from "./helpers";
 
 type Options = { httpOnly?: boolean; secure?: boolean; sameSite?: string; path?: string; maxAge?: number };
@@ -251,7 +252,7 @@ describe("đăng nhập", () => {
       const started = performance.now();
       const { status, json, browser } = await post(signIn, body);
       expect(status).toBe(401);
-      expect(json).toEqual(failure("INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng"));
+      expect(json).toEqual(failure("INVALID_CREDENTIALS", "Tên tài khoản hoặc mật khẩu không đúng"));
       expect(browser.written).toEqual([]);
       // Không có mức sàn, email lạ mất khoảng 3 ms còn sai mật khẩu khoảng 55 ms.
       expect(performance.now() - started).toBeGreaterThanOrEqual(490);
@@ -277,6 +278,34 @@ describe("đăng nhập", () => {
     const { status, json } = await post(signIn, { email, password: PASSWORD });
     expect({ status, json }).toEqual({ status: 403, json: failure("EMAIL_NOT_CONFIRMED") });
     expect((await post(signIn, { email, password: "sai-mat-khau" })).json.error.code).toBe("INVALID_CREDENTIALS");
+  });
+});
+
+describe("tài khoản chỉ có tên", () => {
+  const named = async (password: string) => {
+    const name = `t${randomUUID().slice(0, 12)}`, email = addressOf(name);
+    await createUser({ email, password: passwordForAuth(password), metadata: { display_name: "Nguyễn An" } });
+    return { name, email };
+  };
+
+  it("đăng nhập bằng tên và mật khẩu ngắn, tự đổi sang mật khẩu ngắn khác; câu trả lời không lộ địa chỉ nội bộ", async () => {
+    const { name } = await named("1234");
+    const first = await post(signIn, { email: ` ${name.toUpperCase()} `, password: "1234" });
+    expect({ status: first.status, data: first.json.data }).toEqual({ status: 200, data: { name: "Nguyễn An", next: "/today" } });
+    expect((await post(signIn, { email: name, password: "1235" })).status).toBe(401);
+    const changed = await post(changePassword, { currentPassword: "1234", newPassword: "ab" }, { browser: first.browser });
+    expect(changed.status, JSON.stringify(changed.json)).toBe(200);
+    expect((await post(signIn, { email: name, password: "1234" })).status).toBe(401);
+    expect((await post(signIn, { email: name, password: "ab" })).status).toBe(200);
+  });
+
+  it("quên mật khẩu: trả lời như mọi email, nhưng không gọi Auth", async () => {
+    const { name } = await named("1234");
+    const sent = stubAuth(200, {});
+    const started = performance.now();
+    expect((await post(recover, { email: name })).status).toBe(200);
+    expect(performance.now() - started).toBeGreaterThanOrEqual(1400);
+    expect(sent).toEqual([]);
   });
 });
 
@@ -445,7 +474,7 @@ describe("Auth không trả lời kịp trong API", () => {
 describe("địa chỉ người dùng gửi cho Auth", () => {
   const send = async (headers: Record<string, string>) => {
     const sent = stubAuth(400, { code: 400, error_code: "invalid_credentials", msg: "x" });
-    await post(signIn, { email: "a@example.test", password: PASSWORD }, { headers });
+    await post(signIn, { email: `ip-${randomUUID()}@example.test`, password: PASSWORD }, { headers });
     return { ip: sent[0].headers.get("sb-forwarded-for"), key: sent[0].headers.get("apikey") };
   };
   const publishable = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -802,7 +831,7 @@ describe("đổi mật khẩu", () => {
     expect((await post(signIn, { email, password: PASSWORD })).status).toBe(200);
   });
 
-  it.each(["ngan", "ấ".repeat(30)])("mật khẩu mới sai quy tắc → 422 ở trường newPassword (%#)", async (password) => {
+  it.each(["", "ấ".repeat(30)])("mật khẩu mới sai quy tắc → 422 ở trường newPassword (%#)", async (password) => {
     const { browser } = await register();
     const { status, json } = await change(browser, PASSWORD, password);
     expect(status).toBe(422);
@@ -1003,3 +1032,10 @@ describe("requireUser", () => {
     await expect(inBrowser(copy, requireUser)).rejects.toMatchObject({ digest: expect.stringContaining("/sign-in") });
   });
 });
+
+it("sai mật khẩu 10 lần trong 15 phút thì tài khoản đó bị chặn tạm, kể cả khi lần sau gõ đúng; tài khoản khác không sao", async () => {
+  const { email } = await register(), other = await register();
+  for (let i = 0; i < 10; i++) expect((await post(signIn, { email, password: "sai-mat-khau-1" })).status).toBe(401);
+  expect((await post(signIn, { email, password: PASSWORD })).status).toBe(429);
+  expect((await post(signIn, { email: other.email, password: PASSWORD })).status).toBe(200);
+}, 30_000);

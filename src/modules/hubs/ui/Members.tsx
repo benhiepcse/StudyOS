@@ -6,6 +6,7 @@ import { useRef, useState, type RefObject } from "react";
 import { Avatar } from "@/shared/ui/Avatar";
 import { localParts, showDate } from "@/shared/time/local";
 import { IconButton } from "@/shared/ui/IconButton";
+import { LinkedText } from "@/shared/ui/LinkedText";
 import { Menu, MenuItem } from "@/shared/ui/Menu";
 import type { HubDTO, MemberDTO, VoteOptionDTO } from "../domain";
 import { useMembers, useVotes } from "../queries";
@@ -30,15 +31,15 @@ export function Members({ hub }: { hub: HubDTO }) {
         <HubIcon hub={hub} />
         <div className="min-w-0 text-sm">
           <p className="font-semibold wrap-anywhere">{hub.name}</p>
-          <p className="text-[13px] text-(--text-2)">{creator ? `${creator.userId === me ? "Bạn" : creator.name} tạo ngày ${day(hub.createdAt)}` : `Tạo ngày ${day(hub.createdAt)}`}</p>
-          {hub.description && <p className="mt-1.5 wrap-anywhere whitespace-pre-line">{hub.description}</p>}
+          <p className="text-[0.8125rem] text-(--text-2)">{creator ? `${creator.userId === me ? "Bạn" : creator.name} tạo ngày ${day(hub.createdAt)}` : `Tạo ngày ${day(hub.createdAt)}`}</p>
+          {hub.description && <LinkedText className="mt-1.5">{hub.description}</LinkedText>}
         </div>
       </div>
       <section aria-labelledby="active-members">
         <h2 id="active-members" className="text-base font-bold">{active.length} thành viên</h2>
-        <p className="text-[13px] text-(--text-2)">{active.length === 1 ? "Bạn đang ở đây một mình. Bấm Mời để lấy mã gửi cho mọi người." : "Mọi người có quyền như nhau."}</p>
-        {active.length === 2 && <p className="mt-1 text-[13px] text-(--text-2)">Nhóm hai người thì không ai đưa người kia ra được, vì chỉ còn một người bỏ phiếu. Nếu không muốn ở chung nữa, bạn có thể rời nhóm ở Tùy chọn khác.</p>}
-        {votes.error && !votes.data && <p className="mt-1 text-[13px] text-(--text-2)">Chưa tải được phần biểu quyết, nên chưa đề nghị được việc nào.</p>}
+        <p className="text-[0.8125rem] text-(--text-2)">{active.length === 1 ? "Bạn đang ở đây một mình. Bấm Mời để lấy mã gửi cho mọi người." : "Mọi người có quyền như nhau."}</p>
+        {active.length === 2 && <p className="mt-1 text-[0.8125rem] text-(--text-2)">Nhóm hai người thì không ai đưa người kia ra được, vì chỉ còn một người bỏ phiếu. Nếu không muốn ở chung nữa, bạn có thể rời nhóm ở Tùy chọn khác.</p>}
+        {votes.error && !votes.data && <p className="mt-1 text-[0.8125rem] text-(--text-2)">Chưa tải được phần biểu quyết, nên chưa đề nghị được việc nào.</p>}
         <ul className="mt-1">{active.map((member) => row(member, `Vào ngày ${day(member.joinedAt)}`))}</ul>
       </section>
       {former.length > 0 && (
@@ -63,13 +64,13 @@ function Row({ member, me, note, hub, box, option }:
       <Avatar name={member.name} />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium wrap-anywhere">{member.name}{member.userId === me && <span className="font-normal text-(--text-2)"> (bạn)</span>}</p>
-        <p className="text-[13px] text-(--text-2)">
+        <p className="text-[0.8125rem] text-(--text-2)">
           {note}
           {option?.blocked === "wait" && option.until && `. Đề nghị ${removing ? "đưa ra" : "nhận lại"} được sau ${when(option.until)}`}
           {option?.blocked === "hub_full" && ". Nhóm đã đủ 50 người nên chưa nhận lại được"}
         </p>
       </div>
-      {option?.blocked === "open" && <Link href={`/hubs/${hub.id}?tab=votes`} className="flex shrink-0 items-center rounded text-[13px] font-semibold text-(--glass-accent-ink) underline underline-offset-2 pointer-coarse:min-h-11">Đang biểu quyết</Link>}
+      {option?.blocked === "open" && <Link href={`/hubs/${hub.id}?tab=votes`} className="flex shrink-0 items-center rounded text-[0.8125rem] font-semibold text-(--glass-accent-ink) underline underline-offset-2 pointer-coarse:min-h-11">Đang biểu quyết</Link>}
       {option?.blocked === null && (
         <Menu align="end" trigger={<IconButton label={`Tùy chọn cho ${member.name}`}><Ellipsis aria-hidden /></IconButton>}>
           <MenuItem icon={removing ? <UserMinus aria-hidden /> : <UserCheck aria-hidden />} danger={removing} onSelect={() => setAsking({ action: option.action, open: true })}>

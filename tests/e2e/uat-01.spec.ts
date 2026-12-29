@@ -34,9 +34,11 @@ test("a subject, a task and its session show the same everywhere, and finishing 
   await button(page, "Thêm task").first().click();
   const task = page.getByRole("dialog", { name: "Thêm task" });
   await task.getByLabel("Tên task").fill("Bài tập đạo hàm");
+  await task.getByRole("button", { name: /^Làm một lần/ }).click();
+  await task.getByRole("textbox", { name: "Hạn" }).fill(SHOWN);
+  await button(page, "Tiếp").click();
   await page.getByRole("combobox", { name: "Môn học" }).click();
   await page.getByRole("option", { name: "Toán cao cấp", exact: true }).click();
-  await task.getByRole("textbox", { name: "Hạn" }).fill(SHOWN);
   await button(page, "Lưu task").click();
   await expect(task).toHaveCount(0);
 
@@ -58,9 +60,9 @@ test("a subject, a task and its session show the same everywhere, and finishing 
   await expect(page.locator("[data-block]")).toContainText(time);
   await expect(page.getByRole("checkbox", { name: "Xong: Bài tập đạo hàm" })).toBeVisible();
   await open(page, "/calendar?view=agenda");
-  await expect(page.locator("[data-item]")).toHaveCount(2);
+  await expect(page.locator("[data-item]")).toHaveCount(1);
   await expect(page.locator("[data-item]").filter({ hasText: "Phiên làm việc" })).toContainText(time);
-  await expect(page.locator("[data-item]").filter({ hasText: "Hạn chót" })).toContainText("23:59");
+  await expect(page.getByRole("button", { name: "Nhiệm vụ", exact: true }).or(page.getByRole("region", { name: "Nhiệm vụ trong ngày" })).first()).toBeVisible();
   await open(page, "/dashboard");
   await expect(number(page, "Hôm nay")).toHaveText("0/1");
   await expect(number(page, "Sắp đến hạn")).toHaveText("1");
@@ -68,14 +70,15 @@ test("a subject, a task and its session show the same everywhere, and finishing 
 
   // By the menu this time: what the screens have in memory must not be old either.
   const menu = (name: string) => page.getByRole("navigation").getByRole("link", { name, exact: true }).locator("visible=true").click();
-  await menu("Hôm nay");
+  await menu("Kế hoạch"); await menu("Hôm nay");
   await page.getByRole("checkbox", { name: "Xong: Bài tập đạo hàm" }).click();
   await expect(page.locator(".toast")).toContainText("Đã xong “Bài tập đạo hàm”");
   await menu("Tổng quan");
   await expect(number(page, "Hôm nay")).toHaveText("1/1");
   await expect(number(page, "Sắp đến hạn")).toHaveText("0");
-  await expect(number(page, "Hoàn thành tuần")).toHaveText("100%");
-  await menu("Lịch");
+  await expect(page.getByRole("group", { name: "Hoàn thành tuần" })).toContainText("1/1 task tuần này");
+  await menu("Kế hoạch"); await menu("Lịch");
   await button(page, "Sắp tới").or(page.getByRole("radio", { name: "Sắp tới" })).first().click();
-  await expect(page.locator("[data-item]").filter({ hasText: "Hạn chót" })).toContainText("Đã xong");
+  await expect(page.locator("[data-item]").filter({ hasText: "Phiên làm việc" })).toHaveCount(0); // a coming session of a finished task is hidden
+  await expect(page.getByRole("region", { name: "Đã hoàn thành" }).locator("visible=true")).toContainText("Bài tập đạo hàm");
 });

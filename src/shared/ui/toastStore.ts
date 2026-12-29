@@ -41,4 +41,6 @@ export function toast(options: ToastOptions): void {
 }
 /** Starts the exit animation; removeToast follows when it is over. */
 export const closeToast = (id: number) => update(items.map((t) => (t.id === id ? { ...t, open: false } : t)));
+/** Before a sheet with buttons of its own at the bottom: what has been said by then is read, and would lie over them. Errors stay. */
+export const clearToasts = () => update(items.filter(({ tone }) => tone === "error"));
 export const removeToast = (id: number) => update(items.filter((t) => t.id !== id));

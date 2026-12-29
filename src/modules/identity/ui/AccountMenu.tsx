@@ -1,6 +1,7 @@
 "use client";
 
 import { LogOut } from "lucide-react";
+import { HelpItem } from "@/modules/guide/ui/HelpButton";
 import { Avatar } from "@/shared/ui/Avatar";
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@/shared/ui/Menu";
 import { SETTINGS } from "@/shared/ui/nav";
@@ -21,6 +22,7 @@ export function AccountMenu() {
       </MenuLabel>
       <MenuSeparator />
       <MenuItem href={SETTINGS.href} icon={<SETTINGS.icon aria-hidden />}>{SETTINGS.label}</MenuItem>
+      <HelpItem />
       <MenuItem icon={<LogOut aria-hidden />} disabled={busy} onSelect={() => void signOut()}>Đăng xuất</MenuItem>
     </Menu>
   );

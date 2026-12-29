@@ -54,6 +54,16 @@ function final(earned: number, bands: Band[]): Prediction {
 /** Điểm cuối nhập thẳng. */
 export const gradeOf = (score: number, bands: Band[]): Prediction => final(cents(score) * FULL, bands);
 
+/** Trung bình có trọng số của những phần ĐÃ có điểm, cắt xuống 0,01; `graded` là các phần đó chiếm bao nhiêu phần trăm. */
+export function soFar(parts: GradePart[]): { score: number; graded: number } | null {
+  let graded = 0, earned = 0;
+  for (const { weight, score } of parts) if (score !== null) {
+    graded += cents(weight);
+    earned += cents(weight) * cents(score);
+  }
+  return graded ? { score: Math.floor(earned / graded) / 100, graded: graded / 100 } : null;
+}
+
 export function predict(parts: GradePart[], bands: Band[]): Prediction {
   let total = 0, open = 0, earned = 0;
   for (const { weight, score } of parts) {

@@ -30,7 +30,7 @@
 
   /* The row under the mouse or the arrow keys, and the open screen in the top bar and the tab bar. */
   :is([role^="menuitem"], [role="option"])[data-highlighted] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
-  :root { --nav-pill: Highlight; --on-nav-pill: HighlightText; }
+  :root { --nav-pill: Highlight; --on-nav-pill: HighlightText; --gel-light: none; --bar-light: none; }
   .top-bar__item, .tab-bar__item { outline-color: CanvasText; }
   .scroll-edge { display: none; }
 }

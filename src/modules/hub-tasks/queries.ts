@@ -4,12 +4,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { MemberDTO } from "@/modules/hubs/domain";
 import { hubKey, HUBS } from "@/modules/hubs/queries";
-import { api } from "@/shared/http/client";
+import { api, sendFile } from "@/shared/http/client";
 import { ApiError } from "@/shared/http/errors";
 import { isCode, messageOf, unanswered } from "@/shared/http/problems";
 import { usePerson } from "@/shared/ui/shell/Shell";
 import { toast } from "@/shared/ui/Toast";
-import type { HubTaskDetailDTO, HubTaskDTO, LabelDTO, SprintDTO, TrashedTaskDTO, WorkDTO } from "./domain";
+import type { BusyDayDTO } from "./busy";
+import type { DocsDTO, HubTaskDetailDTO, HubTaskDTO, LabelDTO, SprintDTO, TrashedTaskDTO, WorkDTO } from "./domain";
 import { gathered } from "./fresh";
 import { activeAssignees, applyMove, type Move } from "./plan";
 
@@ -30,7 +31,14 @@ function inLine<T>(id: string, job: () => Promise<T>): Promise<T> {
   lines.set(id, next.catch(() => {}));
   return next;
 }
+const NOT_BUSY: BusyDayDTO[] = [];
 const RETRY_MS = 600;
+/** Mất trả lời thì gửi lại một lần. `send` phải dùng cùng một khóa idempotency cho cả hai lần. */
+export const twice = <T>(send: () => Promise<T>): Promise<T> => send().catch(async (error) => {
+  if (!unanswered(error)) throw error;
+  await new Promise((done) => setTimeout(done, RETRY_MS));
+  return send();
+});
 
 export type HubWork = ReturnType<typeof useHubWork>;
 
@@ -41,6 +49,9 @@ export type HubWork = ReturnType<typeof useHubWork>;
 export function useHubWork(hubId: string, enabled: boolean, members: MemberDTO[]) {
   const cache = useQueryClient(), key = workKey(hubId), me = usePerson().id;
   const query = useQuery({ ...workQuery(hubId), enabled });
+  // Ai đó chặn ngày thì không có tín hiệu đồng bộ cho cả nhóm, nên hỏi lại mỗi phút. Chưa đọc được thì không cảnh báo, và không chặn việc gì.
+  const busy = useQuery({ queryKey: [...hubKey(hubId), "busy-days"], queryFn: () => api<BusyDayDTO[]>("GET", `/hubs/${hubId}/busy-days`), enabled, staleTime: 0,
+    refetchInterval: ({ state }) => (isCode(state.error, "UNAUTHENTICATED") ? false : 60_000) }).data ?? NOT_BUSY;
   const [pending, setPending] = useState<(Move & { key: string })[]>([]);
   const data = query.data && pending.length ? { ...query.data, tasks: pending.reduce(applyMove, query.data.tasks) } : query.data;
 
@@ -60,18 +71,13 @@ export function useHubWork(hubId: string, enabled: boolean, members: MemberDTO[]
     return messageOf(error);
   }
 
-  /** Thẻ đổi chỗ ngay. Mất trả lời thì gửi lại một lần với cùng khóa, nên không bao giờ chuyển hai lần. */
+  /** Thẻ đổi chỗ ngay. Gửi lại cũng với cùng khóa, nên không bao giờ chuyển hai lần. */
   async function move(task: HubTaskDTO, to: Omit<Move, "id">): Promise<boolean> {
     const one = { id: task.id, ...to, key: crypto.randomUUID() };
     setPending((list) => [...list, one]);
-    const send = () => api<HubTaskDTO>("POST", `/hub-tasks/${task.id}/move`, to, { idempotencyKey: one.key });
     let moved = true;
     try {
-      await inLine(hubId, () => send().catch(async (error) => {
-        if (!unanswered(error)) throw error;
-        await new Promise((done) => setTimeout(done, RETRY_MS));
-        return send();
-      }));
+      await inLine(hubId, () => twice(() => api<HubTaskDTO>("POST", `/hub-tasks/${task.id}/move`, to, { idempotencyKey: one.key })));
     } catch (error) {
       moved = false;
       toast({ title: `Chưa chuyển được “${clip(task.title)}”`, description: reason(error, task), tone: "error" });
@@ -82,7 +88,7 @@ export function useHubWork(hubId: string, enabled: boolean, members: MemberDTO[]
   }
 
   return {
-    hubId, members, data, error: query.error, refetch: query.refetch, refresh, move, reason,
+    hubId, members, data, busy, error: query.error, refetch: query.refetch, refresh, move, reason,
     moving: (id: string) => pending.some((one) => one.id === id),
     /** Đưa bản vừa lưu vào mọi nơi đang hiện, rồi tải lại phần còn lại. */
     put(task: HubTaskDTO) {
@@ -103,6 +109,35 @@ export function useHubWork(hubId: string, enabled: boolean, members: MemberDTO[]
   };
 }
 
+/** Lệnh ghi, rồi chờ `shown` đưa kết quả lên màn hình. */
+const commands = (shown: () => Promise<unknown>) => ({
+  async write<T>(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown, opts?: { version?: number; idempotencyKey?: string }): Promise<T> {
+    const result = await api<T>(method, path, body, opts);
+    await shown();
+    return result;
+  },
+  async attach<T>(path: string, file: File, idempotencyKey: string): Promise<T> {
+    const result = await sendFile<T>(path, file, { idempotencyKey });
+    await shown();
+    return result;
+  },
+});
+
+export type Docs = ReturnType<typeof useDocs>;
+/** Link chung và file của cả Hub. */
+export function useDocs(hubId: string) {
+  const cache = useQueryClient(), key = [...hubKey(hubId), "docs"];
+  const query = useQuery({ queryKey: key, queryFn: () => api<DocsDTO>("GET", `/hubs/${hubId}/docs`) });
+  const refresh = (): Promise<unknown> => cache.invalidateQueries({ queryKey: key });
+  return {
+    data: query.data, error: query.error, refetch: query.refetch, refresh,
+    ...commands(async () => {
+      void cache.invalidateQueries({ queryKey: hubKey(hubId), predicate: ({ queryKey }) => queryKey[3] !== "docs" });
+      await refresh();
+    }),
+  };
+}
+
 export type TaskParts = ReturnType<typeof useTaskParts>;
 
 /** Những gì nằm bên trong một task: việc nhỏ, link, bình luận, lịch sử, và lệnh trên chúng cùng nhãn. */
@@ -116,14 +151,12 @@ export function useTaskParts(work: HubWork, id: string) {
     return detail;
   }
   /** Xong khi thay đổi đã hiện ra. Các con số trên thẻ đi theo sau. */
-  async function write<T>(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown, opts?: { version?: number; idempotencyKey?: string }): Promise<T> {
-    const result = await api<T>(method, path, body, opts);
+  const { write, attach } = commands(async () => {
     void work.refresh().catch(() => {});
     await refresh().catch(() => void cache.invalidateQueries({ queryKey: key }));
-    return result;
-  }
+  });
   return {
-    id, data: query.data, error: query.error, refetch: query.refetch, refresh, write,
+    id, data: query.data, error: query.error, refetch: query.refetch, refresh, write, attach,
     tick: (itemId: string, done: boolean) => inLine(id, () => write("PATCH", `/hub-checklist/${itemId}`, { done })),
     /** Lệnh nói "gắn" hay "gỡ" một nhãn, nên bị từ chối vì bản cũ thì làm lại trên bản mới nhất mà không đè lên thay đổi của ai. */
     label: (labelId: string, on: boolean) => inLine(id, async () => {

@@ -5,7 +5,7 @@ const CLOSE_AT = 96;
 /** Only the last moment before letting go says how fast the finger was. */
 const RECENT = 80;
 
-interface Sample { at: number; y: number }
+export interface Sample { at: number; y: number }
 
 /** Where something thrown at `speed` (px/s) comes to rest, from here: it slows down the way scrolling does. */
 export const thrown = (speed: number) => (speed / 1000) * (0.998 / (1 - 0.998));

@@ -143,6 +143,8 @@ describe("tạo, đọc, sửa, xóa", () => {
       locked: false,
       displaced: false,
       conflict: null,
+      studyPlanId: null,
+      studyKind: null,
       version: 1,
     });
     expect(await get(user, block)).toEqual(block);

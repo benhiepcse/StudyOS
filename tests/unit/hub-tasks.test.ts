@@ -82,7 +82,7 @@ describe("câu chữ", () => {
     expect(row("sprint_edited", { label: "S1", startOn: { from: "2027-01-04", to: "2027-01-05" } }).changes).toEqual([{ label: "Bắt đầu", from: "04/01/2027", to: "05/01/2027" }]);
   });
   it("thông báo mở đúng nhóm; thiếu dữ liệu vẫn có câu", () => {
-    const text = (kind: string, data = {}) => notificationText({ kind: kind as never, hubId: "h1", data: { hubName: "Đồ án", ...data } });
+    const text = (kind: string, data = {}) => notificationText({ kind: kind as never, hubId: "h1", data: { hubName: "Đồ án", ...data } }, { timezone: "UTC", now: 0 });
     expect(text("task_assigned", { title: "ERD", personName: "Bình" })).toEqual({ text: "Bình đã giao cho bạn “ERD” trong nhóm “Đồ án”.", href: "/hubs/h1?tab=board" });
     expect(text("task_due_changed", { title: "ERD", personName: "Bình" }).text).toBe("Bình đã đổi hạn của “ERD” trong nhóm “Đồ án”.");
     expect(text("task_commented", { title: "ERD", personName: "Bình" })).toEqual({ text: "Bình đã bình luận về “ERD” trong nhóm “Đồ án”.", href: "/hubs/h1?tab=board" });

@@ -4,6 +4,7 @@ import { MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "@/shared/http/client";
+import { addressOf, nameOnly } from "@/shared/auth/account";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
 import { AuthCard, AuthError, AuthSubmit, useAuthCard } from "./AuthCard";
@@ -27,7 +28,7 @@ export function RecoverCard({ problem }: { problem?: string }) {
     event.preventDefault();
     if (phase !== "idle") return;
     const typed = email.current!.value;
-    const found = emailProblem(typed);
+    const found = nameOnly(addressOf(typed)) ? "Tài khoản này không có email. Nhờ người cấp tài khoản đặt lại mật khẩu." : emailProblem(typed);
     if (found) return pointOut(found);
     setPhase("busy");
     try {
@@ -44,7 +45,7 @@ export function RecoverCard({ problem }: { problem?: string }) {
 
   return (
     <AuthCard {...{ card, phase }} onSubmit={submit} title="Quên mật khẩu?"
-      intro="Nhập email của bạn. StudyOS sẽ gửi một liên kết để đặt mật khẩu mới."
+      intro="Nhập email của bạn để nhận liên kết đặt mật khẩu mới. Tài khoản dùng tên thì nhờ người cấp tài khoản đặt lại."
       after={
         <>
           <span className="auth-badge" aria-hidden="true"><MailCheck /></span>

@@ -65,10 +65,10 @@ async function ok(...args: Parameters<typeof call>) {
 const newTask = (user = a, fields: object = {}): Promise<TaskDTO> => ok(user, "POST", "/tasks", { title: "Việc", ...fields });
 const patch = (user: string, task: TaskDTO, body: object): Promise<TaskDTO> =>
   ok(user, "PATCH", `/tasks/${task.id}`, body, { version: task.version });
-/** `displacedBlocks` chỉ có trong câu trả lời của lệnh chuyển trạng thái; time-blocks.test.ts kiểm tra nó. */
+/** `displacedBlocks` và `next` chỉ có trong câu trả lời của lệnh chuyển trạng thái; time-blocks.test.ts và repeat.test.ts kiểm tra chúng. */
 const move = async (user: string, task: TaskDTO, to: string): Promise<TaskDTO> => {
-  const { displacedBlocks, ...moved } = await ok(user, "POST", `/tasks/${task.id}/transition`, { to }, { version: task.version });
-  expect(displacedBlocks).toBe(0);
+  const { displacedBlocks, next, ...moved } = await ok(user, "POST", `/tasks/${task.id}/transition`, { to }, { version: task.version });
+  expect([displacedBlocks, next]).toEqual([0, null]);
   return moved;
 };
 const addItem = (user: string, task: TaskDTO, title: string): Promise<TaskDTO> =>
@@ -106,6 +106,7 @@ describe("tạo, đọc, sửa, xóa", () => {
       splitAllowed: true,
       progressPct: 0,
       completedAt: null,
+      repeat: null,
       checklist: [],
       version: 1,
     });

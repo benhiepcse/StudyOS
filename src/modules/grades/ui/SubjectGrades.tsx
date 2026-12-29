@@ -14,7 +14,7 @@ export function SubjectGrades({ subjectId }: { subjectId: string }) {
     <Card aria-labelledby="subject-grades">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 id="subject-grades" className="text-lg leading-7 font-bold">Điểm</h2>
-        <ButtonLink href={`/grades/${subjectId}`}>Mở bảng điểm</ButtonLink>
+        <ButtonLink href={`/subjects/${subjectId}?tab=grades`}>Mở bảng điểm</ButtonLink>
       </div>
       {!query.data ? <LoadNote what="điểm" query={query} /> : result?.state === "final" ? <Score score={result.score} band={result.band} />
         : <p className="py-2 text-sm text-(--text-2)">{brief(result)}.</p>}

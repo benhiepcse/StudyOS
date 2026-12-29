@@ -4,15 +4,19 @@ import { type ZodType, z } from "zod";
 import { withActor } from "@/shared/db/client";
 import { ApiError, invalid } from "@/shared/http/errors";
 import { parse, parseJson, respond, sameOrigin } from "@/shared/http/request";
+import { accountLabel, addressOf, minPassword, passwordForAuth } from "./account";
 import { API_LIMIT_MS, type CookieStore, type Limit, limited } from "./session";
 
-export const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
+/** Tên tài khoản hoặc email, thành địa chỉ mà Auth lưu. */
+export const email = z.string().transform(addressOf).pipe(z.email().max(254));
 
 /** Mật khẩu mới. Auth từ chối mật khẩu dài hơn 72 byte, vì bcrypt bỏ phần sau đó. */
 export const newPassword = z
   .string()
-  .min(8, "Dùng ít nhất 8 ký tự.")
-  .refine((value) => Buffer.byteLength(value) <= 72, "Mật khẩu quá dài.");
+  .min(1, "Nhập mật khẩu mới.")
+  .refine((value) => value.length >= minPassword(), "Mật khẩu cần ít nhất 8 ký tự.")
+  .refine((value) => Buffer.byteLength(value) <= 72, "Mật khẩu quá dài.")
+  .transform(passwordForAuth);
 
 /** Thời gian chờ tối thiểu cho lệnh đặt mật khẩu: đã gửi đi thì phải biết kết quả, dù đã gần hết giờ. */
 export const PASSWORD_STEP_MS = 5000;
@@ -63,6 +67,6 @@ export async function displayName(user: User): Promise<string> {
     const { name, code } = error as { name?: string; code?: string };
     console.error(`[auth] không đọc được hồ sơ: ${code ?? name}`);
     const given: unknown = user.user_metadata.display_name;
-    return (typeof given === "string" && given.trim()) || user.email?.split("@")[0] || "Bạn";
+    return (typeof given === "string" && given.trim()) || accountLabel(user.email ?? "").split("@")[0] || "Bạn";
   }
 }

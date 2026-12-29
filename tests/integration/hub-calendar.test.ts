@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as calendarRoute from "@/app/api/v1/calendar/route";
+import * as dayRoute from "@/app/api/v1/calendar/day/route";
 import * as unscheduledRoute from "@/app/api/v1/calendar/unscheduled/route";
 import * as dashboardRoute from "@/app/api/v1/dashboard/route";
 import * as hubEventRoute from "@/app/api/v1/hub-events/[id]/route";
@@ -38,7 +39,7 @@ const actor = await vi.hoisted(async () => {
 vi.mock("@/shared/auth/session", () => ({ getUserId: async () => actor.getStore() ?? null }));
 
 const { call, ok } = caller(actor, {
-  "/calendar": calendarRoute, "/calendar/unscheduled": unscheduledRoute, "/dashboard": dashboardRoute,
+  "/calendar": calendarRoute, "/calendar/unscheduled": unscheduledRoute, "/calendar/day": dayRoute, "/dashboard": dashboardRoute,
   "/time-blocks": blocksRoute, "/time-blocks/:id": blockRoute,
   "/hubs/:id/calendar": hubCalendarRoute, "/hubs/:id/events": hubEventsRoute, "/hub-events/:id": hubEventRoute,
   "/hubs/:id/tasks": tasksRoute, "/hub-tasks/:id": taskRoute, "/hub-tasks/:id/move": moveRoute, "/hub-tasks/:id/part": partRoute,
@@ -263,12 +264,12 @@ describe("task nhóm trong lịch riêng", () => {
     const ref = { id: hub, name: "Nhóm", color: "hub" };
     expect(block).toEqual({
       id: expect.any(String), taskId: null, hubTaskId: task.id, hub: ref, taskTitle: "ERD", startAt: "2030-01-09T01:00:00.000Z",
-      endAt: "2030-01-09T02:00:00.000Z", locked: false, displaced: false, conflict: "OVERLAP", version: 1,
+      endAt: "2030-01-09T02:00:00.000Z", locked: false, displaced: false, conflict: "OVERLAP", studyPlanId: null, studyKind: null, version: 1,
     });
     expect(await getBlock(me, block)).toEqual(block);
     expect(await blocks(me)).toEqual([block]);
     const none = { subjectId: null, color: "hub", location: null, locked: false, moved: false, conflict: null, completed: false, taskId: null,
-      hubTaskId: null, hub: ref, originalDate: null, timezone: null };
+      hubTaskId: null, hub: ref, originalDate: null, timezone: null, studyPlanId: null, studyKind: null };
     const mine = await calendar(me);
     expect(mine).toEqual([
       { ...none, key: `block:${block.id}`, kind: "block", source: "block", sourceId: block.id, version: 1, title: "ERD",
@@ -715,4 +716,15 @@ describe("chạy song song", () => {
           and x.done = (b.placement = 'hidden'))`;
     expect(strays).toEqual([]);
   }, 30_000);
+});
+
+describe("GET /calendar/day với task nhóm", () => {
+  it("phần của mình nằm trong ngày của hạn, và sang nhóm đã xong khi tick", async () => {
+    const hub = await hubOf(a, b);
+    const task: Versioned = await ok(a, "POST", `/hubs/${hub}/tasks`, { title: "Phần của An", assignees: [{ userId: a }], due: { date: "2091-05-02" } });
+    const mine = async () => (await ok(a, "GET", "/calendar/day?date=2091-05-02")).items.map(({ title, group }: { title: string; group: string }) => [title, group]);
+    expect(await mine()).toEqual([["Phần của An", "day"]]);
+    await ok(a, "PUT", `/hub-tasks/${task.id}/part`, { done: true });
+    expect(await mine()).toEqual([["Phần của An", "done"]]);
+  });
 });

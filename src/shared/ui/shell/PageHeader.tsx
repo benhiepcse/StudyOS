@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "../controls.css";
 
 export interface PageHeaderProps {
   title: string;
@@ -15,12 +16,13 @@ export function PageHeader({ title, icon, note, actions }: PageHeaderProps) {
     <div className="mb-3 flex flex-col gap-3 md:mb-4 md:min-h-11 md:flex-row md:items-center">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         {icon}
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[25px] leading-8 font-extrabold tracking-[-.025em] md:text-[30px] md:leading-[38px]">{title}</h1>
+        {/* The shade is only as wide as the words: a page on its way lies over the row of screens beside the title. */}
+        <div className="min-w-0 flex-1"><div className="on-backdrop w-fit max-w-full">
+          <h1 className="truncate text-[1.5625rem] leading-8 font-extrabold tracking-[-.025em] md:text-[1.875rem] md:leading-[38px]">{title}</h1>
           {note && <p className="truncate text-sm text-(--text-2)">{note}</p>}
-        </div>
+        </div></div>
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="on-backdrop flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }

@@ -1,4 +1,10 @@
-import { Award, BookOpen, CalendarCheck, CalendarDays, CalendarRange, GraduationCap, Inbox, LayoutDashboard, ListTodo, type LucideIcon, Settings, Target, Users } from "lucide-react";
+import { BookOpen, CalendarCheck, CalendarDays, CalendarRange, ChartColumn, CircleQuestionMark, GraduationCap, LayoutDashboard, ListTodo, type LucideIcon, NotebookPen, Route, Settings, Target, Timer, Users } from "lucide-react";
+
+/** The parts of the app, in the order of the top bar. A part with more than one screen shows them in a row of its own. */
+export const GROUPS = [
+  { key: "overview", label: "Tổng quan" }, { key: "planner", label: "Kế hoạch" }, { key: "academics", label: "Học tập" }, { key: "hub", label: "Hub" },
+] as const;
+export type GroupKey = (typeof GROUPS)[number]["key"];
 
 export interface NavItem {
   href: string;
@@ -6,25 +12,28 @@ export interface NavItem {
   /** Another word that search finds it by. */
   also?: string;
   icon: LucideIcon;
-  /** In the top bar it is under "Thêm": always, or below this width in px. shell.css has the same two widths. */
-  more?: true | 1180 | 900;
+  /** The part of the app it belongs to. Without one it is under the three dots of the top bar. */
+  group?: GroupKey;
   /** Keeps its own tab on a phone when there are more than five screens; the others are then under "Thêm". At most four. */
   tab?: boolean;
 }
 
 /** The screens of the app, in the order of the menu. Only screens that exist: a new one adds its entry here. */
 export const NAV: NavItem[] = [
-  { href: "/dashboard", label: "Tổng quan", icon: LayoutDashboard },
-  { href: "/today", label: "Hôm nay", icon: CalendarCheck, tab: true },
-  { href: "/calendar", label: "Lịch", icon: CalendarDays, tab: true },
-  { href: "/tasks", label: "Task", icon: ListTodo, tab: true },
-  { href: "/subjects", label: "Môn học", icon: BookOpen, more: 900 },
-  { href: "/hubs", label: "Hub", also: "Nhóm", icon: Users, more: 900, tab: true },
-  { href: "/week", label: "Tuần", icon: CalendarRange, more: 1180 },
-  { href: "/inbox", label: "Inbox", icon: Inbox, more: true },
-  { href: "/exams", label: "Lịch thi", also: "Kỳ thi", icon: GraduationCap, more: true },
-  { href: "/grades", label: "Điểm", also: "Dự đoán điểm Prediction", icon: Award, more: true },
-  { href: "/goals", label: "Mục tiêu", also: "Study Goal", icon: Target, more: true },
+  { href: "/dashboard", label: "Tổng quan", group: "overview", icon: LayoutDashboard },
+  { href: "/today", label: "Hôm nay", group: "planner", icon: CalendarCheck, tab: true },
+  { href: "/calendar", label: "Lịch", group: "planner", icon: CalendarDays, tab: true },
+  { href: "/week", label: "Tuần", group: "planner", icon: CalendarRange },
+  { href: "/tasks", label: "Task", group: "planner", icon: ListTodo, tab: true },
+  { href: "/notes", label: "Ghi chú", also: "Inbox Notes", group: "planner", icon: NotebookPen },
+  { href: "/subjects", label: "Môn học", also: "Điểm Bảng điểm Dự đoán điểm", group: "academics", icon: BookOpen },
+  { href: "/study-plans", label: "Kế hoạch học", also: "Ôn thi Lộ trình Study Plan", group: "academics", icon: Route },
+  { href: "/exams", label: "Lịch thi", also: "Kỳ thi", group: "academics", icon: GraduationCap },
+  { href: "/goals", label: "Mục tiêu", also: "Study Goal", group: "academics", icon: Target },
+  { href: "/hubs", label: "Hub", also: "Nhóm", group: "hub", icon: Users, tab: true },
+  { href: "/focus", label: "Timer", also: "Học Đồng hồ Focus Pomodoro", icon: Timer },
+  { href: "/insights", label: "Thống kê", also: "Báo cáo giờ học Insights", icon: ChartColumn },
+  { href: "/guide", label: "Hướng dẫn", also: "Trợ giúp Cách dùng Help Study Guide", icon: CircleQuestionMark },
 ];
 
 /** In the menu of the account, not among the screens. */
@@ -38,6 +47,9 @@ export function currentIndex(items: NavItem[], path: string): number {
   });
   return best;
 }
+
+/** The screens of a part of the app. */
+export const screensOf = (items: NavItem[], group: GroupKey | undefined) => items.filter((item) => item.group === group);
 
 /** What the tab bar shows: every screen while they fit, or else the ones with `tab`, and the rest under "Thêm". */
 export function tabsOf(items: NavItem[]): { tabs: NavItem[]; more: NavItem[] } {

@@ -18,7 +18,7 @@ export function Badge({ tone, icon: Icon = TONES[tone], children }: { tone: keyo
 export function CountBadge({ count, label }: { count: number; label: string }) {
   if (count <= 0) return null;
   return (
-    <span className="pointer-events-none absolute -top-1 -right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-destructive px-1 text-xs leading-none font-bold text-destructive-foreground tabular-nums">
+    <span data-badge="" className="pointer-events-none absolute -top-1 -right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-destructive px-1 text-xs leading-none font-bold text-destructive-foreground tabular-nums">
       <span aria-hidden>{count > 99 ? "99+" : count}</span>
       <span className="sr-only">{count} {label}</span>
     </span>

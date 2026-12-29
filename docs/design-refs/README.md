@@ -31,13 +31,16 @@ Chưa có trong Task 3. Mỗi component được làm cùng màn hình đầu ti
 |---|---|
 | Tán sắc nhẹ ở mép kính, phản sáng theo tương tác, token gom độ dày, tán sắc, hướng sáng, thời lượng và lò xo | Đã làm ở Task 3b (commit 4caff2d); giới hạn ghi ở spec 6.2 |
 | Spinner, Alert dạng khối riêng (đang dùng trạng thái chờ của nút và dòng báo lỗi trong form) | Khi có màn hình cần |
-| Accordion, Data table | Khi có màn hình cần |
+| Accordion | Xong ở Đợt 11 dưới dạng hàng ngày trong tuần: `DayHours` trong `src/modules/scheduling/ui/HoursForm.tsx`. Tách thành component chung khi có chỗ thứ hai cần |
+| Data table | Khi có màn hình cần |
+| Xem trước lịch đề xuất, so sánh trước và sau | Xong ở Đợt 11: `PlanSheet`, `ChangeList`, `Compare` trong `src/modules/scheduling/ui`; hộp thoại rộng là `Sheet wide` |
 | File upload, File manager, Context menu, Breadcrumb, Pagination | Không làm: chỉ Study Drive cần, và đợt đó đã bỏ |
 | Hub card | Xong ở Đợt 7: `HubCard`, `VoteCard` trong `src/modules/hubs/ui` |
 | Kanban | Đã làm (Đợt 8A): `src/modules/hub-tasks/ui/Board.tsx`, `Plan.tsx`, `TaskPanel.tsx`; kéo thả bằng `@dnd-kit/core` trong `DragCards.tsx` |
 | Timeline | Đợt 8 |
 | Bảng điểm, Goal tracker | Xong ở Đợt 9: `PartRows`, `Prediction` trong `src/modules/grades/ui`; `GoalCard`, `GoalTasks` trong `src/modules/goals/ui` |
-| Slider, Progress ring, Heatmap, Chart container, Focus timer | Đợt 10 |
+| Progress ring (`src/modules/focus/ui/Ring.tsx`), Focus timer (`src/modules/focus/ui/`), biểu đồ cột (`src/modules/insights/ui/HoursChart.tsx`) | Đợt 10, đã có |
+| Slider, Heatmap | Chưa màn hình nào cần |
 
 ## Chủ ý khác file gốc
 
@@ -47,3 +50,16 @@ Chưa có trong Task 3. Mỗi component được làm cùng màn hình đầu ti
 - Dashboard không có đánh giá sao, doanh thu hay banner quảng cáo.
 - Hàng, chữ và số liệu nằm phẳng trên kính, theo luật "không méo chữ và dữ liệu" của chính `liquid.txt`.
 - Không dùng skill `Playful-Design/liquid-glass-skill`: Product Owner chọn chỉ dùng đặc tả Meniscus (23/12/2026).
+
+## Nâng cấp giao diện không gian (25/12/2026)
+
+`nang-cap-khong-gian.md` là prompt mới nhất về hình ảnh và thắng các file cũ khi mâu thuẫn. Cách đã làm:
+
+| Yêu cầu | Cách làm |
+|---|---|
+| Nền 3D | Cảnh kính dò tia, vẽ sẵn thành ảnh bằng `scripts/backdrop/render.mjs` (không thêm thư viện, lúc chạy không tốn card đồ họa). Giữa trang yên tĩnh, vật thể ở rìa |
+| Sáu lớp chiều sâu | `--elevation-2` đến `--elevation-5` trong `tokens.css`: bóng tiếp xúc, bóng theo hướng sáng, bóng môi trường |
+| Vật liệu | Kính (`Glass`), gel (`.gel`), lõm (`.recess`), ô biểu tượng (`.tile`), thanh dữ liệu (`.bar`), thẻ màu môn (`.tinted-card`) |
+| Ánh sáng | Một nguồn chính ở trên bên trái: `--glass-sheen`, `--glass-shade`, viền mảnh dần ở hai cạnh bên |
+| Mức đồ họa | Ba mức chuyển động có sẵn trong Cài đặt; mức Tắt là ảnh tĩnh. Không có WebGL nên không cần tự hạ mức |
+| Không làm | Nghiêng thẻ 3D, hạt bay, bloom: gây rối mắt, chủ dự án đã phản ánh ngày 24/12 |

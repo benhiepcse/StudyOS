@@ -70,7 +70,7 @@ export function TimetableForm({ open, onOpenChange, subjectId }: TimetableFormPr
           <DateField label="Từ ngày" {...{ today, weekStart }} value={values.startDate} error={problems.startDate} onValueChange={(startDate) => set(changeDates(values, { startDate }))} />
           <DateField label="Đến ngày" {...{ today, weekStart }} value={values.endDate} error={problems.endDate} onValueChange={(endDate) => set(changeDates(values, { endDate }))} />
         </div>
-        <p className="mt-1.5 text-[13px] text-(--text-2)">Ngày chung cho các buổi bên dưới.</p>
+        <p className="mt-1.5 text-[0.8125rem] text-(--text-2)">Ngày chung cho các buổi bên dưới.</p>
         {values.sessions.some((session) => !sameDates(session, values)) && (
           <Button className="mt-2" onClick={() => set({ sessions: copyDates(values) })}><Copy aria-hidden />Chép vào mọi buổi</Button>
         )}
@@ -84,7 +84,7 @@ export function TimetableForm({ open, onOpenChange, subjectId }: TimetableFormPr
       </div>
       <div>
         <Button ref={addButton} disabled={values.sessions.length >= MAX_SESSIONS} onClick={() => { set({ sessions: addSession(values) }); setAdded((n) => n + 1); }}><Plus aria-hidden />Thêm buổi</Button>
-        {values.sessions.length >= MAX_SESSIONS && <p className="mt-1.5 text-[13px] text-(--text-2)">Mỗi lần lưu tối đa {MAX_SESSIONS} buổi. Lưu rồi thêm tiếp.</p>}
+        {values.sessions.length >= MAX_SESSIONS && <p className="mt-1.5 text-[0.8125rem] text-(--text-2)">Mỗi lần lưu tối đa {MAX_SESSIONS} buổi. Lưu rồi thêm tiếp.</p>}
       </div>
       <Textarea label="Ghi chú" maxLength={5000} placeholder="Ví dụ: tên giảng viên" value={values.notes} error={problems.notes} onChange={(e) => set({ notes: e.target.value })} />
     </FormSheet>
@@ -103,7 +103,7 @@ function SessionFields({ session, index, own, problem, today, weekStart, set, on
     <fieldset className="grid min-w-0 gap-4 border-t border-(--separator) pt-3">
       <legend className="sr-only">Buổi {index + 1}</legend>
       <div className="flex min-h-9 items-center justify-between pointer-coarse:min-h-11">
-        <p aria-hidden className="text-[15px] font-semibold">Buổi {index + 1}</p>
+        <p aria-hidden className="text-[0.9375rem] font-semibold">Buổi {index + 1}</p>
         {onRemove && <IconButton label={`Bỏ buổi ${index + 1}`} onClick={onRemove}><X aria-hidden /></IconButton>}
       </div>
       <RuleFields value={session} problem={problem} set={set}>
@@ -115,7 +115,7 @@ function SessionFields({ session, index, own, problem, today, weekStart, set, on
         ) : <div><Button onClick={() => setAsked(true)}>Đặt ngày riêng</Button></div>}
       </RuleFields>
       {/* With every other week this shows whether it is the right week. */}
-      {dates.length > 0 && <p className="text-[13px] text-(--text-2)">{dates.length} buổi, buổi đầu {fullDay(dates[0]!)}.</p>}
+      {dates.length > 0 && <p className="text-[0.8125rem] text-(--text-2)">{dates.length} buổi, buổi đầu {fullDay(dates[0]!)}.</p>}
     </fieldset>
   );
 }

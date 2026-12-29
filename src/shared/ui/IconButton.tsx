@@ -23,7 +23,7 @@ export function IconButton({ label, active, size = "md", disabled, type = "butto
   if (use(GlassScope) === "inside") {
     return (
       <button {...props} className={cn("glass--press flat-button relative", disabled ? "bg-(--flat-trough)" : "bg-(--flat-chip)",
-        active && "bg-primary text-primary-foreground", classes)}>
+        active && "gel gel--accent", classes)}>
         <span className={cn("contents", disabled && "[&_svg]:opacity-40")}>{children}</span>
       </button>
     );

@@ -53,8 +53,8 @@ describe("mục tiêu và tiến độ", () => {
     const [subject, task] = [await newSubject(user), await newTask(user, { title: "Nghe", due: { date: "2030-02-01" } })];
     const goal = await newGoal(user, { title: " Đạt 7.5 ", taskIds: [task, task] });
     expect(goal).toEqual({
-      id: expect.any(String), title: "Đạt 7.5", period: "year", dueOn: "2030-12-31", subjectIds: [], taskIds: [task],
-      done: 0, total: 1, finished: false, overdue: false, version: 1,
+      id: expect.any(String), title: "Đạt 7.5", period: "year", dueOn: "2030-12-31", subjectIds: [], taskIds: [task], topicIds: [], topicNames: [],
+      done: 0, total: 1, lessonsLeft: 0, finished: false, overdue: false, version: 1,
       tasks: [{ id: task, title: "Nghe", subjectId: null, priority: "medium", status: "todo", dueAt: "2030-02-01T16:59:00.000Z", version: 1, reason: null }],
     });
     expect(await ok(user, "GET", `/goals/${goal.id}`)).toEqual(goal);

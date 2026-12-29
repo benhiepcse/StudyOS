@@ -73,7 +73,7 @@ export function FormSheet({ open, onOpenChange, title, description, submit, form
             {clashLines(saved.warnings, timezone).map(({ key, what, when }) => (
               <li key={key} className="flex gap-2">
                 <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-(--glass-warning-ink)" />
-                <span className="min-w-0"><span className="block font-medium wrap-anywhere">{what}</span><span className="block text-[13px] text-(--text-2)">{when}</span></span>
+                <span className="min-w-0"><span className="block font-medium wrap-anywhere">{what}</span><span className="block text-[0.8125rem] text-(--text-2)">{when}</span></span>
               </li>
             ))}
           </ul>

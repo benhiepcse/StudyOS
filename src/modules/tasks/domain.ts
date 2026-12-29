@@ -1,3 +1,5 @@
+import type { RepeatRule } from "./repeat";
+
 export const TASK_STATUSES = ["todo", "in_progress", "blocked", "completed"] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 export const TASK_PRIORITIES = ["low", "medium", "high"] as const;
@@ -19,12 +21,17 @@ export type TaskDTO = {
   /** Giữ nguyên khi task xong; giao diện hiện 100% dựa vào `status`. */
   progressPct: number;
   completedAt: string | null;
+  /** Việc lặp lại luôn có hạn. Lần sau là một task khác, chỉ có sau khi lần này xong. */
+  repeat: RepeatRule | null;
   checklist: { id: string; title: string; checked: boolean }[];
   version: number;
 };
 
-/** Trả lời của lệnh chuyển trạng thái. `displacedBlocks`: khi mở lại, số phiên của task chưa có chỗ; còn lại là 0. */
-export type TransitionDTO = TaskDTO & { displacedBlocks: number };
+/**
+ * Trả lời của lệnh chuyển trạng thái. `displacedBlocks`: khi mở lại, số phiên của task chưa có chỗ; còn lại là 0.
+ * `next`: lần sau của việc lặp lại, vừa được tạo.
+ */
+export type TransitionDTO = TaskDTO & { displacedBlocks: number; next: { id: string; dueAt: string } | null };
 
 /** Từ `completed` sang `todo` hoặc `in_progress` là mở lại; trạng thái thật sau đó do `reopenStatus` quyết định. */
 const NEXT: Record<TaskStatus, readonly TaskStatus[]> = {

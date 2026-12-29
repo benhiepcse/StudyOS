@@ -1,7 +1,8 @@
 import { calendarBetween } from "@/modules/calendar/projection";
 import { detachSubjectFromCalendar } from "@/modules/calendar/service";
-import { detachSubjectFromGoals } from "@/modules/goals/service";
+import { detachSubjectFromGoals, detachTopicsFromGoals } from "@/modules/goals/service";
 import { deleteSubjectGrades } from "@/modules/grades/service";
+import { stopPlansOf } from "@/modules/study-plan/service";
 import { detachSubject, subjectProgress } from "@/modules/tasks/service";
 import type { Tx } from "@/shared/db/client";
 import { existingSubject } from "@/shared/db/subject";
@@ -9,12 +10,13 @@ import { beginWrite, staleOrMissing, type WriteTx } from "@/shared/db/write";
 import { ApiError, invalid } from "@/shared/http/errors";
 import type {
   NewSubjectInput,
-  NewTopicInput,
   SemesterInput,
   SubjectColor,
   SubjectPatch,
-  TopicPatch,
 } from "./schema";
+
+export type { TopicDTO } from "./tree";
+export { createTopic, deleteTopic, getTopic, listTopics, updateTopic } from "./topic-service";
 
 // Mọi hàm nhận `tx` từ withActor: RLS chỉ cho thấy dữ liệu của người đang đăng nhập, nên câu truy vấn
 // không lọc user_id. Môn học không làm thay đổi lịch, nên các lệnh ghi ở đây dùng `plan: false`.
@@ -38,7 +40,6 @@ export type SubjectOverviewDTO = {
   nextClass: { startAt: string; location: string | null } | null;
   nextExam: { startAt: string; title: string } | null;
 };
-export type TopicDTO = { id: string; subjectId: string; name: string; notes: string | null; version: number };
 
 // Học kỳ ------------------------------------------------------------------------
 
@@ -167,11 +168,15 @@ export async function updateSubject(tx: Tx, id: string, version: number, input: 
  * chúng từng thuộc môn nào. Giờ trên lịch không đổi nên vẫn là `plan: false`.
  */
 export async function deleteSubject(tx: Tx, id: string, version: number): Promise<void> {
-  const locked = await beginWrite(tx, { plan: false });
+  // Phiên của kế hoạch học rời lịch theo môn, nên khi đó lịch cũng đổi.
+  const [planned] = await tx`select 1 from app.study_plans where subject_id = ${id} and state = 'active' and deleted_at is null`;
+  const locked = await beginWrite(tx, { plan: !!planned });
   const { count } = await tx`
     update app.subjects set deleted_at = now(), version = version + 1, updated_at = now()
     where id = ${id} and version = ${version} and deleted_at is null`;
   if (!count) throw await staleOrMissing(locked, "subjects", id);
+  const topics = await tx<{ id: string }[]>`select id from app.topics where subject_id = ${id} and deleted_at is null`;
+  await detachTopicsFromGoals(locked, topics.map((topic) => topic.id));
   await tx`
     update app.topics set deleted_at = now(), version = version + 1, updated_at = now()
     where subject_id = ${id} and deleted_at is null`;
@@ -179,6 +184,7 @@ export async function deleteSubject(tx: Tx, id: string, version: number): Promis
   await detachSubjectFromGoals(locked, id); // trước detachSubject: mục tiêu giữ lại các task của môn
   await detachSubject(locked, id);
   await detachSubjectFromCalendar(locked, id);
+  await stopPlansOf(locked, id);
 }
 
 /** Khóa ngoại không biết đến xóa mềm và chỉ báo lỗi chung, nên kiểm tra trước để trả lỗi đúng trường. */
@@ -196,53 +202,4 @@ async function semesterNamed(tx: WriteTx, name: string): Promise<string> {
   const [created] = await tx`
     insert into app.semesters (user_id, name) values (app.actor_id(), ${name}) returning id`;
   return created.id;
-}
-
-// Chủ đề ------------------------------------------------------------------------
-
-const topicColumns = (tx: Tx) => tx`id, subject_id as "subjectId", name, notes, version`;
-
-export async function listTopics(tx: Tx, subjectId: string): Promise<TopicDTO[]> {
-  return tx<TopicDTO[]>`
-    select ${topicColumns(tx)} from app.topics
-    where subject_id = ${subjectId} and deleted_at is null order by created_at, id`;
-}
-
-export async function getTopic(tx: Tx, id: string): Promise<TopicDTO> {
-  const [topic] = await tx<TopicDTO[]>`
-    select ${topicColumns(tx)} from app.topics where id = ${id} and deleted_at is null`;
-  if (!topic) throw new ApiError("NOT_FOUND", 404);
-  return topic;
-}
-
-export async function createTopic(tx: Tx, input: NewTopicInput): Promise<TopicDTO> {
-  const locked = await beginWrite(tx, { plan: false });
-  await existingSubject(locked, input.subjectId);
-  const [topic] = await tx<TopicDTO[]>`
-    insert into app.topics (user_id, subject_id, name, notes)
-    values (app.actor_id(), ${input.subjectId}, ${input.name}, ${input.notes ?? null})
-    returning ${topicColumns(tx)}`;
-  return topic;
-}
-
-export async function updateTopic(tx: Tx, id: string, version: number, input: TopicPatch): Promise<TopicDTO> {
-  const locked = await beginWrite(tx, { plan: false });
-  const [topic] = await tx<TopicDTO[]>`
-    update app.topics set
-      name = ${input.name ?? tx`name`},
-      notes = ${input.notes === undefined ? tx`notes` : input.notes},
-      version = version + 1,
-      updated_at = now()
-    where id = ${id} and version = ${version} and deleted_at is null
-    returning ${topicColumns(tx)}`;
-  if (!topic) throw await staleOrMissing(locked, "topics", id);
-  return topic;
-}
-
-export async function deleteTopic(tx: Tx, id: string, version: number): Promise<void> {
-  const locked = await beginWrite(tx, { plan: false });
-  const { count } = await tx`
-    update app.topics set deleted_at = now(), version = version + 1, updated_at = now()
-    where id = ${id} and version = ${version} and deleted_at is null`;
-  if (!count) throw await staleOrMissing(locked, "topics", id);
 }

@@ -1,8 +1,9 @@
-import { command, readActivity } from "@/modules/hubs/service";
+import { command, readActivity, visibleHub } from "@/modules/hubs/service";
 import type { Tx } from "@/shared/db/client";
 import { ApiError } from "@/shared/http/errors";
 import { readComments } from "./comments";
-import type { ChecklistItemDTO, HubTaskDetailDTO, LinkDTO } from "./domain";
+import type { ChecklistItemDTO, DocsDTO, HubTaskDetailDTO, LinkDTO } from "./domain";
+import { readFiles } from "./file-service";
 import type { HubChecklistPatch, NewLinkInput } from "./schema";
 import { oneTask } from "./service";
 
@@ -17,6 +18,7 @@ export async function getHubTask(tx: Tx, id: string): Promise<HubTaskDetailDTO> 
     hubId,
     checklist: await readItems(tx, { taskId: id }),
     links: await readLinks(tx, { taskId: id }),
+    files: await readFiles(tx, { taskId: id }),
     comments: await readComments(tx, { taskId: id }),
     history: await readActivity(tx, hubId, { taskId: id, limit: HISTORY }),
   };
@@ -29,10 +31,10 @@ async function readItems(tx: Tx, by: By): Promise<ChecklistItemDTO[]> {
     select id, title, done from app.hub_checklist where ${"id" in by ? tx`id = ${by.id}` : tx`task_id = ${by.taskId}`} order by rank`)];
 }
 
-async function readLinks(tx: Tx, by: By): Promise<LinkDTO[]> {
+async function readLinks(tx: Tx, by: By | { hubId: string }): Promise<LinkDTO[]> {
   const rows = await tx`
     select id, url, title, created_at as "createdAt" from app.hub_task_links
-    where ${"id" in by ? tx`id = ${by.id}` : tx`task_id = ${by.taskId}`} order by hub_task_links.created_at, id`;
+    where ${"id" in by ? tx`id = ${by.id}` : "hubId" in by ? tx`hub_id = ${by.hubId} and task_id is null` : tx`task_id = ${by.taskId}`} order by hub_task_links.created_at, id`;
   return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }) as LinkDTO);
 }
 
@@ -44,6 +46,18 @@ function only<T>([row]: T[]): T {
 export async function addLink(tx: Tx, taskId: string, { url, title }: NewLinkInput): Promise<LinkDTO> {
   const [{ id }] = await command(tx`select app.add_hub_link(${taskId}, ${url}, ${title}) as id`);
   return only(await readLinks(tx, { id }));
+}
+
+/** Link chung của cả Hub. */
+export async function pinLink(tx: Tx, hubId: string, { url, title }: NewLinkInput): Promise<LinkDTO> {
+  const [{ id }] = await command(tx`select app.pin_hub_link(${hubId}, ${url}, ${title}) as id`);
+  return only(await readLinks(tx, { id }));
+}
+
+export async function getDocs(tx: Tx, hubId: string): Promise<DocsDTO> {
+  await visibleHub(tx, hubId);
+  const [{ used }] = await tx<{ used: number }[]>`select coalesce(sum(size), 0)::int as used from app.hub_files where hub_id = ${hubId}`;
+  return { links: await readLinks(tx, { hubId }), files: await readFiles(tx, { hubId }), used };
 }
 
 export async function removeLink(tx: Tx, id: string): Promise<void> {

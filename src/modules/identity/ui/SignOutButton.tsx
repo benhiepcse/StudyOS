@@ -11,7 +11,7 @@ export function SignOutButton() {
   return (
     <div className="grid justify-items-start gap-2">
       <Button size="touch" loading={busy} onClick={() => { setFailure(""); void signOut(); }}><LogOut aria-hidden />Đăng xuất</Button>
-      <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink)">{failure}</p>
+      <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink)">{failure}</p>
     </div>
   );
 }

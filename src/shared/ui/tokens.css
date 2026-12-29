@@ -11,7 +11,7 @@
   --bg: light-dark(#F8F9FD, #111326);
   --surface: light-dark(#FFFFFF, #1D2035);
   --text: light-dark(#172039, #F8FAFC);
-  --text-2: light-dark(#3D4963, #D3D6E6);
+  --text-2: light-dark(#3D4963, #DADDEC);
   --border: light-dark(#E3E6F4, #34384F);
   --primary: light-dark(#6C3CFF, #A78BFA);
   --on-primary: light-dark(#FFFFFF, #111326);
@@ -31,8 +31,9 @@
   --mod-goals: #EA580C;      --mod-goals-ink: light-dark(#B9460A, #EA580C);
   --mod-exams: #DC2626;      --mod-exams-ink: light-dark(#CF2121, #E45B5B);
 
-  /* Charts: the first and second series, checked for colour blindness, and the empty part of a ring. */
-  --chart-1: light-dark(#6C3CFF, #926FFF);  --chart-2: light-dark(#0891B2, #0895B7);
+  /* Charts: the series, checked for colour blindness, and the empty part of a ring. The third is time that was really studied. */
+  --chart-1: light-dark(#6C3CFF, #926FFF);  --chart-2: light-dark(#0891B2, #0895B7);  --chart-3: #D97706;
+  --chart-arc: light-dark(#A24BE8, #D48BFF); /* where the arc of a ring ends */
   --chart-track: light-dark(rgba(108,60,255,.16), rgba(146,111,255,.24));
 
   /* Statuses: always shown with an icon or a word, never colour alone. */
@@ -43,25 +44,35 @@
   --st-low: #19C85A;         --st-low-ink: light-dark(#0F7D38, #19C85A);
 
   /* Glass. The fills are stronger than the table of Meniscus, because the spheres are bright. */
-  --glass-fill: light-dark(rgba(255,255,255,.42), rgba(17,19,42,.56));
-  --glass-fill-lens: light-dark(rgba(255,255,255,.46), rgba(17,19,42,.60));
-  --glass-fill-frost: light-dark(rgba(255,255,255,.44), rgba(17,19,42,.58));
+  --glass-fill: light-dark(rgba(255,255,255,.44), rgba(28,25,66,.50));
+  --glass-fill-lens: light-dark(rgba(255,255,255,.46), rgba(34,30,78,.52));
+  --glass-fill-frost: light-dark(rgba(255,255,255,.44), rgba(28,25,66,.52));
   /* The calendar, tables and boards: a lot of text on one body. */
-  --glass-fill-dense: light-dark(rgba(255,255,255,.72), rgba(17,19,42,.80));
+  --glass-fill-dense: light-dark(rgba(255,255,255,.72), rgba(20,18,48,.76));
   /* Overlays lie over anything, text and pictures included. */
-  --glass-fill-elevated: light-dark(rgba(255,255,255,.80), rgba(24,24,52,.88));
+  --glass-fill-elevated: light-dark(rgba(255,255,255,.80), rgba(27,24,62,.86));
   --glass-rim-key: light-dark(rgba(255,255,255,.96), rgba(255,255,255,.68));
-  --glass-rim-side: light-dark(rgba(255,255,255,.24), rgba(255,255,255,.14));
-  --glass-rim-counter: light-dark(rgba(255,255,255,.56), rgba(255,255,255,.35));
+  --glass-rim-side: light-dark(rgba(255,255,255,.24), rgba(196,186,255,.13));
+  --glass-rim-counter: light-dark(rgba(255,255,255,.56), rgba(190,176,255,.40));
   --glass-edge: light-dark(rgba(0,0,0,.12), rgba(0,0,0,.32));
   --glass-edge-contrast: light-dark(rgba(0,0,0,.2), rgba(255,255,255,.35));
-  --glass-glow-key: light-dark(rgba(255,255,255,.8), rgba(255,255,255,.5));
-  --glass-glow-counter: light-dark(rgba(255,255,255,.35), rgba(255,255,255,.2));
-  /* The two themes use different shadow shapes; the other theme's layers are transparent. */
-  --glass-shadow: 0 8px 28px light-dark(rgba(0,0,0,.14), transparent), 0 1px 3px light-dark(rgba(0,0,0,.08), transparent),
-    0 10px 32px light-dark(transparent, rgba(0,0,0,.35));
+  --glass-glow-key: light-dark(rgba(255,255,255,.8), rgba(222,214,255,.42));
+  --glass-glow-counter: light-dark(rgba(255,255,255,.35), rgba(170,150,255,.22));
+  /* The key light on the face of a body, fading from the lit corner, and the shade that gathers in the opposite one. */
+  --glass-sheen: light-dark(rgba(255,255,255,.62), rgba(188,174,255,.15));
+  --glass-shade: light-dark(rgba(92,84,170,.07), rgba(4,3,20,.30));
+  /* How high a body stands. Each step has a contact shadow, one that falls away from the key light (down to the right) and a
+     soft one of the room: 2 content, 3 controls, 4 bars and menus, 5 windows. */
+  --shade-1: light-dark(rgba(44,34,110,.10), rgba(2,1,12,.50));
+  --shade-2: light-dark(rgba(44,34,110,.10), rgba(2,1,12,.36));
+  --shade-3: light-dark(rgba(44,34,110,.16), rgba(2,1,12,.52));
+  --elevation-2: 0 1px 2px var(--shade-1), 3px 8px 18px -6px var(--shade-2), 10px 28px 48px -20px var(--shade-3);
+  --elevation-3: 0 1px 1.5px var(--shade-1), 1px 4px 10px -4px var(--shade-3);
+  --elevation-4: 0 1px 2px var(--shade-1), 4px 12px 24px -8px var(--shade-3), 12px 36px 64px -20px var(--shade-3);
+  --elevation-5: 0 2px 4px var(--shade-1), 8px 22px 40px -12px var(--shade-3), 20px 60px 110px -24px var(--shade-3);
+  --glass-shadow: var(--elevation-2);
   --glass-solid: light-dark(rgba(245,245,247,.92), rgba(36,36,42,.94));
-  --glass-dim: light-dark(rgba(0,0,0,.25), rgba(0,0,0,.45));
+  --glass-dim: light-dark(rgba(24,18,64,.28), rgba(5,4,18,.56));
   --glass-ink: var(--text);
   /* The rim: its light reaches this far in from the edge, less half a px. */
   --glass-rim-width: 1.5px;
@@ -77,12 +88,12 @@
   /* Text colours that hold 4.5:1 on glass and on the sky, where --primary and the status inks do not. */
   --glass-accent-ink: light-dark(#5420CC, #D3C8FF);
   --glass-danger-ink: light-dark(#A30019, #FFA3AC);
-  --glass-success-ink: light-dark(#0C7958, #4ADDB0);
+  --glass-success-ink: light-dark(#0B7052, #4ADDB0);
   --glass-warning-ink: light-dark(#7A5300, #FDB821);
 
   /* Flat parts on glass: a chip, button or selected row, and the trough of a field. */
-  --flat-chip: light-dark(rgba(255,255,255,.62), rgba(255,255,255,.11));
-  --flat-trough: light-dark(rgba(29,29,31,.07), rgba(0,0,0,.28));
+  --flat-chip: light-dark(rgba(255,255,255,.66), rgba(214,206,255,.12));
+  --flat-trough: light-dark(rgba(46,38,110,.08), rgba(4,3,18,.36));
   /* Around a chip that can be pressed: in light it is white on nearly white. */
   --flat-edge: light-dark(rgba(29,29,31,.10), transparent);
   --skeleton: light-dark(rgba(29,29,31,.12), rgba(255,255,255,.14));
@@ -90,7 +101,7 @@
   --grid-line: light-dark(rgba(29,29,31,.12), rgba(255,255,255,.12));
   --separator: light-dark(rgba(29,29,31,.10), rgba(255,255,255,.16));
   /* The outline of a form control: 3:1 against what is around it (WCAG 1.4.11), which --border is not meant to reach. */
-  --control-edge: light-dark(#5F6A82, #9AA0B8);
+  --control-edge: light-dark(#5A6580, #B9BED8);
   --switch-off: light-dark(rgba(120,120,128,.3), rgba(120,120,128,.36));
   --switch-knob: #FFFFFF;
   /* A white symbol on a tile of a module's base colour. */
@@ -98,8 +109,6 @@
 
   /* The sign-in card #062: its logo, its round picture, the light around the field in use and the button when it is done
      (its tick is --on-primary). */
-  --logo-gradient: linear-gradient(120deg, var(--mod-dashboard), var(--mod-courses) 55%, var(--mod-grades));
-  --logo-shadow: 0 10px 20px -10px rgba(108,60,255,.6);
   --avatar-gradient: radial-gradient(circle at 38% 32%, var(--mod-hub), var(--mod-dashboard));
   --focus-glow: light-dark(rgba(108,60,255,.22), rgba(167,139,250,.32));
   --success: var(--st-completed-ink);
@@ -107,10 +116,12 @@
   /* Corners: cards 24 px, buttons are pills. */
   --radius-card: 24px;
 
-  /* Springs overshoot and settle; eases do not. */
-  --spring-press: cubic-bezier(.3, 1.45, .5, 1);
-  --spring-move: cubic-bezier(.3, 1.3, .5, 1);
-  --spring-open: cubic-bezier(.2, 1.1, .4, 1);
+  /* A spring that settles without swinging past its place (damping 1). Over .38s its response is .3s. Only what a hand has
+     thrown may swing, and that is worked out frame by frame: see sheetDrag.ts. */
+  --spring-calm: linear(0, .09, .264, .442, .594, .713, .801, .864, .908, .939, .96, .973, .983, .989, .993, .995, 1);
+  --spring-press: var(--spring-calm);
+  --spring-move: var(--spring-calm);
+  --spring-open: var(--spring-calm);
   --ease-slide: cubic-bezier(.2, .9, .3, 1);
   --ease-thrown: cubic-bezier(.25, .5, .5, 1);
   --ease-spread: cubic-bezier(.45, 0, .25, 1);
@@ -133,7 +144,24 @@
   --z-toast: 60;
 
   /* The pill that marks the open screen in the top bar and the tab bar. */
-  --nav-pill: #6C3CFF;
+/* Gel: the one accent of a group, and the pill on the open screen. The light lies over its own colour, so any colour can be gel. */
+  --gel: #6C3CFF;
+  --on-gel: #FFFFFF;
+  --gel-light: radial-gradient(120% 70% at 30% -18%, rgba(255,255,255,.42), rgba(255,255,255,.05) 56%, transparent 72%), linear-gradient(180deg, rgba(255,255,255,.05), transparent 42%, rgba(18,4,92,.26));
+  --gel-shadow: inset 0 1px 0 rgba(255,255,255,.50), inset 1px 0 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(20,4,100,.38), inset 0 -8px 12px -8px rgba(196,160,255,.60),
+    0 1px 2px var(--shade-1), 1px 6px 14px -5px light-dark(rgba(84,40,220,.55), rgba(96,50,255,.60));
+  /* A tile under a symbol, a bar of a chart: the same light on a colour of its own, without the coloured shadow. */
+  --tile-light: radial-gradient(110% 60% at 20% -12%, rgba(255,255,255,.34), transparent 68%), linear-gradient(160deg, rgba(8,4,40,.05) 20%, rgba(8,4,40,.26));
+  --tile-shadow: inset 0 1px 0 rgba(255,255,255,.42), inset 0 -1px 0 rgba(8,4,40,.28), 0 1px 2px var(--shade-1), 1px 5px 10px -4px var(--shade-3);
+  --bar-light: linear-gradient(180deg, rgba(255,255,255,.30), transparent 30%), linear-gradient(90deg, rgba(255,255,255,.14), transparent 40%, rgba(8,4,40,.18));
+  /* Pressed into the glass: fields, tracks. */
+  /* The one card of a screen that comes first. */
+  --hero-sheen: light-dark(rgba(206,188,255,.72), rgba(139,96,255,.40));
+  --arc-glow: drop-shadow(0 0 5px light-dark(rgba(108,60,255,.28), rgba(146,111,255,.50)));
+  --recess: inset 0 1px 2px light-dark(rgba(44,34,110,.20), rgba(2,1,12,.62)), inset 1px 2px 6px light-dark(rgba(44,34,110,.07), rgba(2,1,12,.32)), 0 1px 0 light-dark(rgba(255,255,255,.70), rgba(206,196,255,.09));
+  /* A chip that can be pressed stands a little above the glass. */
+  --raise: inset 0 1px 0 light-dark(rgba(255,255,255,.90), rgba(226,218,255,.17)), 0 1px 2px var(--shade-1);
+    --nav-pill: var(--gel);
   --on-nav-pill: #FFFFFF;
 
   /* Fonts: the next/font variables come from the root layout. */
@@ -141,36 +169,38 @@
   --font-title: var(--font-jakarta), var(--font-body);
 }
 
-/* The backdrop: Soft Sunrise by day, Aurora Night by night (docs/superpowers/specs/2026-12-24-giao-dien-moi-design.md).
+/* The backdrop is a picture (../glass/spheres.css). This is the sky it is painted on.
    A gradient cannot stand in light-dark(), so its stops do. */
 :root {
   /* The two ends of the quiet sky, also for the soft bands behind the bars. */
-  --sky-top: light-dark(#FFF6EA, #1A1530);
-  --sky-bottom: light-dark(#D3EAF6, #11132A);
-  --sky-quiet: linear-gradient(165deg, var(--sky-top), light-dark(#FCEBDD, #1D1636) 42%, light-dark(#E3F0F6, #141433) 72%, var(--sky-bottom));
-  --sky: linear-gradient(165deg, light-dark(#FFF1DE, #2E1C40), light-dark(#FFE0C6, #4A2059) 38%, light-dark(#BFDCE9, #1D1650) 68%, light-dark(#8CCFF4, #11132A));
-  --sphere-quiet: .92;
-  --sphere-1: radial-gradient(circle at 34% 16%, light-dark(#FFFDF6, #FFE7A8), light-dark(#FFF5E6, #FFD77D) 14%, light-dark(#FFE0BE, #FFA866) 34%, light-dark(#FFD9B0, #F05CB5) 50%, light-dark(#C4E1F4, #B33EED) 70%, light-dark(#8CCFF4, #6534F5) 88%, light-dark(#6FB6E8, #312DE5));
-  --sphere-2: radial-gradient(circle at 32% 20%, light-dark(#FFFFF8, #FFE1FF), light-dark(#FFF5E6, #F0B8FF) 18%, light-dark(#FFE0BE, #D680FA) 42%, light-dark(#D6E2EA, #9A45F2) 64%, light-dark(#A9D6F2, #6534F5) 82%, light-dark(#509EDC, #2B3BDD));
-  --sphere-rim: light-dark(rgba(255,255,255,.35), rgba(170,150,255,.35));
-  --sphere-shadow: light-dark(rgba(60,100,140,.28), rgba(8,6,32,.55));
+  --sky-top: light-dark(#FBF9FF, #17133A);
+  --sky-bottom: light-dark(#CBD8F4, #0D0B22);
+  /* Behind a title that lies on the backdrop itself: in dark the bodies there are too bright for text. */
+  --title-shade: light-dark(transparent, rgba(23,19,58,.62));
+  --sky-quiet: linear-gradient(165deg, var(--sky-top), light-dark(#E4E8FA, #110E28) 55%, var(--sky-bottom));
 }
 /* Colours made from a module's colour, so they are set where the module is known. */
 .glass--tinted {
   --glass-fill-tint: light-dark(rgb(from var(--glass-module, var(--primary)) r g b / .32),
-    rgb(from var(--glass-module, var(--primary)) r g b / .36));
+    rgb(from var(--glass-module, var(--primary)) r g b / .30));
 }
 
 /* The inks are stronger on tinted glass and on overlays. */
-.glass--tinted, .glass--elevated {
+.glass--tinted, .glass--elevated, .today {
   --text-2: light-dark(#2B3446, #DBDFEC); --muted-foreground: var(--text-2);
   --glass-accent-ink: light-dark(#2E0A96, #E9E2FF); --ring: var(--glass-accent-ink);
-  --glass-danger-ink: light-dark(#6B000F, #FFE4E7);
+  --glass-danger-ink: light-dark(#6B000F, #FFF5F6);
   --glass-success-ink: light-dark(#065A41, #86EFD0);
   --control-edge: light-dark(#454E62, #DBDFEC);
 }
 
 .glass--elevated { --glass-danger-ink: light-dark(#8F0016, #FFB3BA); }
+/* At the tinted end the fill of a module's glass is strong enough to need darker inks. */
+.glass--tinted {
+  --text-2: light-dark(#1C2333, #DBDFEC);
+  --glass-accent-ink: light-dark(#210670, #E9E2FF);
+  --glass-danger-ink: light-dark(#4D000B, #FFF5F6);
+}
 
 /* Badges and the items of the calendar are opaque, so their contrast is the same on every material. --tone is set by the component. */
 .badge, .calendar-item { --badge-fill: light-dark(color-mix(in srgb, var(--tone) 14%, #FFFFFF), color-mix(in srgb, var(--tone) 24%, #1D2035)); }
@@ -190,7 +220,7 @@
   --muted-foreground: var(--text-2);
   --accent: var(--primary-tint);
   --accent-foreground: var(--text);
-  --destructive: var(--st-overdue-ink);
+  --destructive: light-dark(#D70015, #FF5F6D); /* lighter than the ink in dark: the name on it is dark */
   --destructive-foreground: var(--on-primary);
   --input: var(--border);
   --ring: var(--glass-accent-ink);

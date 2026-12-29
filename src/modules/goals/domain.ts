@@ -22,8 +22,15 @@ export type GoalDTO = {
   subjectIds: string[];
   /** Task được chọn riêng. `tasks` là tất cả, gồm cả task của các môn ở trên. */
   taskIds: string[];
+  /** Chương, mục hoặc bài được chọn cả phần. */
+  topicIds: string[];
+  /** Tên của chúng, cùng thứ tự với `topicIds`. */
+  topicNames: string[];
   done: number;
+  /** Gồm cả các bài chưa có task, nên chương mới học một nửa không bị coi là xong. */
   total: number;
+  /** Số bài chưa có task trong các phần được chọn. */
+  lessonsLeft: number;
   /** Có ít nhất một task và mọi task đã xong. Luôn tính từ task, không được lưu. */
   finished: boolean;
   /** Đã qua ngày cuối mà chưa xong. */

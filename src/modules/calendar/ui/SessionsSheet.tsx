@@ -58,7 +58,7 @@ export function SessionsSheet({ open, onOpenChange, seriesId }: FormSheetProps &
           : (
             <div>
               <ZoneNote timezone={series.timezone} />
-              <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{failure}</p>
+              <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{failure}</p>
               {before > 0 && <Button className="mb-2" aria-expanded={past} onClick={() => setPast(!past)}>{past ? "Ẩn" : "Hiện"} {before} buổi đã qua</Button>}
               {shown.length === 0 && <p className="py-2 text-sm text-(--text-2)">Không còn buổi nào sắp tới.</p>}
               <ul>
@@ -81,7 +81,7 @@ function Row({ session, restoring, onRestore, onAct }: { session: Session; resto
     <li data-session={originalDate} className="flex min-h-11 items-center gap-2 border-b border-(--separator) py-2 last:border-0">
       <div className="min-w-0 flex-1">
         <p className={cn("text-sm font-medium", cancelled && "text-(--text-2) line-through")}>{fullDay(start.date)}, {hours(session)}</p>
-        <p className="text-[13px] wrap-anywhere text-(--text-2) empty:hidden">{[location, state === "moved" && start.date !== originalDate && `dời từ ${name}`].filter(Boolean).join(" · ")}</p>
+        <p className="text-[0.8125rem] wrap-anywhere text-(--text-2) empty:hidden">{[location, state === "moved" && start.date !== originalDate && `dời từ ${name}`].filter(Boolean).join(" · ")}</p>
         {state !== "normal" && <div className="mt-1"><Badge tone={cancelled ? "overdue" : "warning"}>{cancelled ? "Đã hủy" : "Đã dời"}</Badge></div>}
       </div>
       {cancelled ? <Button loading={restoring} aria-label={`Khôi phục buổi ${name}`} onClick={onRestore}><RotateCcw aria-hidden />Khôi phục</Button> : (

@@ -2,6 +2,7 @@
 
 import * as P from "@radix-ui/react-popover";
 import { Check, ChevronDown } from "lucide-react";
+import { plain } from "../text";
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Glass } from "../glass/Glass";
 import { FieldFrame, Trough, type FieldTexts } from "./Trough";
@@ -24,7 +25,7 @@ export interface ComboboxProps extends FieldTexts {
 }
 
 /** Lower case, no accents, and punctuation as spaces, so that "ho chi" finds "Asia/Ho_Chi_Minh". */
-export const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase().replace(/[^\p{L}\p{N}+-]+/gu, " ").trim();
+export { plain };
 
 /** Scrolls the list, and nothing else, until the active row is in it. A ref, because the list is mounted later than it opens. */
 const reveal = (row: HTMLLIElement | null) => {
@@ -99,7 +100,7 @@ export function Combobox({ label, hint, error, options, value, onValueChange, cl
                     className={cn("flex min-h-8 cursor-pointer items-center gap-2 rounded-[10px] px-2.5 text-sm select-none data-highlighted:bg-(--primary-tint) pointer-coarse:min-h-11",
                       o.value === value && "font-semibold not-data-highlighted:bg-(--flat-chip)")}>
                     <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                    {o.note && <span className="shrink-0 text-[13px] text-(--text-2) in-data-highlighted:text-foreground">{o.note}</span>}
+                    {o.note && <span className="shrink-0 text-[0.8125rem] text-(--text-2) in-data-highlighted:text-foreground">{o.note}</span>}
                     {o.value === value && <Check aria-hidden className="size-4 shrink-0" />}
                   </li>
                 ))}

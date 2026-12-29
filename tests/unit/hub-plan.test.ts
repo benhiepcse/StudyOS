@@ -9,7 +9,7 @@ import type { MemberDTO } from "@/modules/hubs/domain";
 const VN = "Asia/Ho_Chi_Minh", NY = "America/New_York";
 const task = (id: string, more: Partial<HubTaskDTO> = {}): HubTaskDTO => ({
   id, title: id, description: null, priority: "medium", status: "todo", blockedReason: null, sprintId: null, dueAt: null, estimatedMin: null, plannedStartAt: null,
-  plannedEndAt: null, points: null, needsReassignment: false, assignees: [], labelIds: [], partsDone: 0, partsTotal: 0, waitsFor: [], openDeps: 0, linkCount: 0,
+  plannedEndAt: null, points: null, needsReassignment: false, assignees: [], labelIds: [], partsDone: 0, partsTotal: 0, waitsFor: [], openDeps: 0, linkCount: 0, fileCount: 0,
   commentCount: 0, createdBy: null, createdAt: "2026-12-01T00:00:00.000Z", completedAt: null, version: 1, ...more,
 });
 const sprint = (id: string, more: Partial<SprintDTO> = {}): SprintDTO => ({

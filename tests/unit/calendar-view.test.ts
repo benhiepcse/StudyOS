@@ -5,7 +5,7 @@ import { daysBetween, filtered, hourFrom, moveBody, readView, step, viewQuery, v
 const ZONE = "Asia/Ho_Chi_Minh";
 const item = (more: Partial<CalendarItem> = {}): CalendarItem => ({
   key: "event:1", kind: "event", source: "event", sourceId: "1", version: 3, title: "Họp", startAt: "2035-01-08T02:00:00.000Z", endAt: "2035-01-08T03:00:00.000Z",
-  subjectId: null, color: null, location: null, locked: false, moved: false, conflict: null, completed: false, taskId: null, hubTaskId: null, hub: null, originalDate: null, timezone: null, ...more,
+  subjectId: null, color: null, location: null, locked: false, moved: false, conflict: null, completed: false, taskId: null, hubTaskId: null, hub: null, originalDate: null, timezone: null, studyPlanId: null, studyKind: null, ...more,
 });
 const session = (more = {}) => item({ key: "series:s:2035-01-08", source: "series", sourceId: "s", kind: "class", originalDate: "2035-01-08", timezone: ZONE, ...more });
 

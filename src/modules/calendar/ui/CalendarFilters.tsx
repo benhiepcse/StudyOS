@@ -20,8 +20,8 @@ export function CalendarFilters({ kinds, subjects, onChange }: Filters & { onCha
     <Popover title="Lọc lịch" description="Không chọn gì thì hiện tất cả." doneLabel="Xong" align="end"
       trigger={<Button aria-label={count ? `Lọc, đang chọn ${count}` : undefined}><ListFilter aria-hidden />Lọc{count > 0 && <span className="tabular-nums">({count})</span>}</Button>}>
       <fieldset>
-        <legend className="mb-1 text-[13px] font-semibold">Loại</legend>
-        {CALENDAR_KINDS.map((kind) => {
+        <legend className="mb-1 text-[0.8125rem] font-semibold">Loại</legend>
+        {CALENDAR_KINDS.filter((kind) => kind !== "deadline").map((kind) => {
           const { label, Icon } = KINDS[kind];
           return <Checkbox key={kind} checked={kinds.includes(kind)} onCheckedChange={(on) => onChange({ kinds: toggled(kinds, kind, on === true) })}
             label={<span className="flex items-center gap-2"><Icon aria-hidden className="size-4 shrink-0" />{label}</span>} />;
@@ -29,7 +29,7 @@ export function CalendarFilters({ kinds, subjects, onChange }: Filters & { onCha
       </fieldset>
       {all.length > 0 && (
         <fieldset>
-          <legend className="mb-1 text-[13px] font-semibold">Môn học</legend>
+          <legend className="mb-1 text-[0.8125rem] font-semibold">Môn học</legend>
           {all.map(({ id, name, color }) => (
             <Checkbox key={id} checked={subjects.includes(id)} onCheckedChange={(on) => onChange({ subjects: toggled(subjects, id, on === true) })}
               label={<span className="flex min-w-0 items-center gap-2"><span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: `var(--mod-${color})` }} /><span className="min-w-0 wrap-anywhere">{name}</span></span>} />

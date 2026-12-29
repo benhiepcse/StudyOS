@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { localDate, localTime } from "@/shared/time/zone";
 import { TASK_PRIORITIES, TASK_STATUSES } from "./domain";
+import { sortDays } from "./repeat";
 
 // Mọi đầu vào dùng strictObject: trường lạ bị từ chối, để người gọi không tưởng nó đã được lưu.
 
@@ -45,6 +46,14 @@ export const due = z.strictObject(
 );
 export type DueInput = z.output<typeof due>;
 
+const weekday = z.int("Chọn thứ trong tuần.").min(0, "Chọn thứ trong tuần.").max(6, "Chọn thứ trong tuần.");
+/** Ngày cuối cùng còn lặp lại. */
+const until = localDate.optional();
+export const repeatRule = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("daily"), until }),
+  z.strictObject({ kind: z.literal("weekly"), days: z.array(weekday, "Chọn thứ trong tuần.").min(1, "Chọn ít nhất một thứ.").max(7).transform(sortDays), until }),
+], "Chọn cách lặp lại.");
+
 const fields = {
   title: title("task"),
   description: description.optional(),
@@ -53,6 +62,8 @@ const fields = {
   due: due.nullable().optional(),
   estimatedMin: minutes("Ước lượng", 1).nullable().optional(),
   splitAllowed: z.boolean("Giá trị chia nhỏ phải là đúng hoặc sai.").optional(),
+  /** Chưa có hạn thì hạn là ngày gần nhất đúng lịch lặp lại. */
+  repeat: repeatRule.nullable().optional(),
 };
 
 /** Lệnh sửa rỗng sẽ tăng phiên bản mà không đổi gì, làm thiết bị khác bị báo xung đột vô cớ. */

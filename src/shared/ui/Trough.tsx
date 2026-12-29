@@ -12,7 +12,7 @@ export function Trough({ as: Host = "div", radius = 999, className, ...rest }: {
   const classes = cn("control-edge flex h-9 w-full items-center rounded-full pointer-coarse:h-11", className);
   return scope === "page"
     ? <Glass {...rest} as={Host} material="frosted" radius={radius} className={classes} />
-    : <Host {...rest} style={{ borderRadius: radius }} className={cn("bg-(--flat-trough)", classes)} />;
+    : <Host {...rest} style={{ borderRadius: radius }} className={cn("recess bg-(--flat-trough)", classes)} />;
 }
 
 export interface FieldTexts {
@@ -28,12 +28,12 @@ export function FieldFrame({ id, label, hint, error, className, children }:
   FieldTexts & { id: string; className?: string; children: ReactNode }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <label htmlFor={id} id={`${id}-label`} className="mb-1.5 block w-fit text-[13px] font-semibold">{label}</label>
+      <label htmlFor={id} id={`${id}-label`} className="mb-1.5 block w-fit text-[0.8125rem] font-semibold">{label}</label>
       {children}
       <div aria-live="polite">
-        {error && <p id={`${id}-help`} className="mt-1.5 text-[13px] font-medium text-(--glass-danger-ink)">{error}</p>}
+        {error && <p id={`${id}-help`} className="mt-1.5 text-[0.8125rem] font-medium text-(--glass-danger-ink)">{error}</p>}
       </div>
-      {hint && !error && <p id={`${id}-help`} className="mt-1.5 text-[13px] text-(--text-2)">{hint}</p>}
+      {hint && !error && <p id={`${id}-help`} className="mt-1.5 text-[0.8125rem] text-(--text-2)">{hint}</p>}
     </div>
   );
 }

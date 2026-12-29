@@ -66,7 +66,7 @@ function Column({ status, filters, moving, card, className, ...drag }: Drag & { 
   const tasks = here && [...coming, ...here];
   return (
     <section {...drag} aria-labelledby={`column-${status}`} data-column={status} className={cn("flex min-h-40 flex-col gap-2.5 rounded-2xl bg-(--flat-trough) p-2.5", className)}>
-      <h2 id={`column-${status}`} className="flex items-center gap-2 px-1.5 pt-0.5 text-[15px] leading-6 font-bold">
+      <h2 id={`column-${status}`} className="flex items-center gap-2 px-1.5 pt-0.5 text-[0.9375rem] leading-6 font-bold">
         <span aria-hidden className="size-2.5 rounded-full" style={{ background: DOTS[status] }} />{STATUS_NAMES[status]}
         {tasks && <span className="ml-auto text-sm font-semibold text-(--text-2) tabular-nums">{tasks.length}{list.hasNextPage && "+"}<span className="sr-only"> task</span></span>}
       </h2>
@@ -87,7 +87,7 @@ function Card({ task, meta, menu, faded, ...drag }: { task: TaskDTO; meta: React
   return (
     <li {...drag} data-row draggable className={cn("flex items-start gap-1 rounded-xl bg-(--flat-chip) py-2 pr-1 pl-3 md:cursor-grab", faded && "opacity-60")}>
       <Link href={`/tasks/${task.id}`} draggable={false} className="min-w-0 flex-1 rounded-lg py-1">
-        <span className={cn("block text-[15px] leading-5 font-semibold wrap-anywhere", task.status === "completed" && "text-(--text-2) line-through")}>{task.title}</span>
+        <span className={cn("block text-[0.9375rem] leading-5 font-semibold wrap-anywhere", task.status === "completed" && "text-(--text-2) line-through")}>{task.title}</span>
         {meta}
       </Link>
       {menu}

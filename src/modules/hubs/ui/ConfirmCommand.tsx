@@ -35,7 +35,7 @@ export function ConfirmCommand<T>({ open, onOpenChange, title, returnFocus, desc
     <Dialog open={open} onOpenChange={change} title={title} description={description} returnFocus={returnFocus}
       footer={<><Button disabled={command.busy} onClick={() => change(false)}>Hủy</Button><Button variant={danger ? "danger" : "primary"} loading={command.busy} onClick={confirm}>{action}</Button></>}>
       {children}
-      <p role="alert" className="text-[13px] font-medium text-(--glass-danger-ink) empty:hidden">{command.failure}</p>
+      <p role="alert" className="text-[0.8125rem] font-medium text-(--glass-danger-ink) empty:hidden">{command.failure}</p>
     </Dialog>
   );
 }
