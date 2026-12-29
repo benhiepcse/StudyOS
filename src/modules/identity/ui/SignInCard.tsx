@@ -59,7 +59,7 @@ export function SignInCard({ next }: { next?: string }) {
           <EnterApp to={person.next} open={phase === "in"} describedBy={helloId} />
         </>
       }>
-      <Field ref={email} label="Tên tài khoản" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Ví dụ: minhanh" className="mb-3"
+      <Field ref={email} label="Tên tài khoản" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Nhập username" className="mb-3"
         error={problems.email} onInput={() => { setProblems((old) => ({ ...old, email: undefined })); clearFailure(); }} />
       <PasswordField ref={password} label="Mật khẩu" autoComplete="current-password" placeholder="Nhập mật khẩu"
         error={problems.password} aria-invalid={failure.wrong || undefined} aria-describedby={failure.shown ? errorId : undefined}
