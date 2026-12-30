@@ -1,8 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { passwordForAuth } from "@/shared/auth/account";
 import { safeNext } from "@/shared/auth/paths";
-import { apiError, authRoute, displayName, email, settle } from "@/shared/auth/route";
+import { forAuth, apiError, authRoute, displayName, email, settle } from "@/shared/auth/route";
 import { authClient, CLEANUP_BUDGET_MS, cleanUp, type CookieStore, recoveryState, sessionEnded } from "@/shared/auth/session";
 import { withWorker } from "@/shared/db/worker";
 import { ApiError } from "@/shared/http/errors";
@@ -18,7 +17,7 @@ export const POST = authRoute({
     if (blocked) throw new ApiError("RATE_LIMITED", 429);
     const { data, error } = await authClient(store, headers, limit.signal).auth.signInWithPassword({
       email: input.email,
-      password: passwordForAuth(input.password),
+      password: forAuth(input.password),
     });
     // Auth báo tài khoản bị khóa trước khi so mật khẩu, nên nói ra sẽ lộ email có tài khoản.
     if (error?.code === "invalid_credentials" || error?.code === "user_banned") {

@@ -20,6 +20,9 @@ không tự thu tiền; đừng bấm nâng cấp. Tên nút trên hai trang có
 Còn tùy chọn "đổi mật khẩu phải kèm mật khẩu hiện tại" (`security_update_password_require_current_password`): xem
 `auth.md`, mục 6.
 
+App cho đặt mật khẩu từ 4 ký tự: mật khẩu ngắn được trộn với khóa `TOKEN_SECRET` trước khi gửi cho Supabase, nên ô "độ dài tối
+thiểu" ở trên vẫn để 8. Mật khẩu ngắn vẫn dễ đoán qua trang đăng nhập (sai 10 lần thì bị chặn 15 phút).
+
 ## 3. Điền file `.env.owner`
 Tạo file `.env.owner` trong thư mục dự án:
 

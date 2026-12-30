@@ -11,7 +11,8 @@ import { GET as callback } from "@/app/auth/callback/route";
 import { config as proxyConfig, proxy } from "@/proxy";
 import { getUserId, requireUser } from "@/shared/auth/session";
 import { closeDb } from "@/shared/db/client";
-import { addressOf, passwordForAuth } from "@/shared/auth/account";
+import { addressOf } from "@/shared/auth/account";
+import { passwordForAuth } from "@/shared/auth/password";
 import { admin, cleanup, createUser, recoveryLinks } from "./helpers";
 
 type Options = { httpOnly?: boolean; secure?: boolean; sameSite?: string; path?: string; maxAge?: number };
@@ -284,7 +285,7 @@ describe("đăng nhập", () => {
 describe("tài khoản chỉ có tên", () => {
   const named = async (password: string) => {
     const name = `t${randomUUID().slice(0, 12)}`, email = addressOf(name);
-    await createUser({ email, password: passwordForAuth(password), metadata: { display_name: "Nguyễn An" } });
+    await createUser({ email, password: passwordForAuth(password, null), metadata: { display_name: "Nguyễn An" } });
     return { name, email };
   };
 

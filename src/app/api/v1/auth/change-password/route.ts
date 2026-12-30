@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { passwordForAuth } from "@/shared/auth/account";
-import { apiError, authRoute, newPassword, PASSWORD_STEP_MS } from "@/shared/auth/route";
+import { forAuth, apiError, authRoute, newPassword, PASSWORD_STEP_MS } from "@/shared/auth/route";
 import { authClient, CLEANUP_BUDGET_MS, cleanUp, sessionUser } from "@/shared/auth/session";
 import { ApiError, invalid } from "@/shared/http/errors";
 
@@ -11,7 +10,7 @@ export const POST = authRoute({
     const user = await sessionUser(client);
     if (!user) throw new ApiError("UNAUTHENTICATED", 401);
 
-    const currentPassword = passwordForAuth(input.currentPassword);
+    const currentPassword = forAuth(input.currentPassword);
     // Kiểm tra mật khẩu hiện tại bằng một lần đăng nhập riêng, không đụng cookie, nên chịu đúng giới hạn
     // số lần thử của đăng nhập, và vẫn có hiệu lực với phiên khôi phục hay khi Auth chưa bật
     // `require_current_password`.

@@ -2,11 +2,12 @@
 // Hướng dẫn: docs/deployment/auth.md. npm gọi script này từ thư mục gốc của dự án:
 //   npm run user:create[:live] -- <tên tài khoản hoặc email> "<tên hiển thị>" | npm run user:reset-password[:live] -- <tên tài khoản hoặc email>
 import { randomInt } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { createInterface } from "node:readline";
 import { createClient } from "@supabase/supabase-js";
-import { accountLabel, addressOf, minPassword, passwordForAuth } from "../src/shared/auth/account.ts";
+import { accountLabel, addressOf, minPassword } from "../src/shared/auth/account.ts";
+import { passwordForAuth } from "../src/shared/auth/password.ts";
 
 function fail(message) {
   console.error(message);
@@ -85,7 +86,9 @@ async function askPassword() {
 
 const chosen = process.stdin.isTTY ? await askPassword() : "";
 if (chosen && chosen.length < minPassword(url)) fail(`Mật khẩu cần ít nhất ${minPassword(url)} ký tự. Không có gì thay đổi.`);
-const password = passwordForAuth(chosen || temporaryPassword());
+// Khóa trộn của app trên mạng nằm trong file mà `online:setup` đã ghi; bản trên máy không trộn.
+const secret = live ? (existsSync(".env.vercel") ? parseEnv(readFileSync(".env.vercel", "utf8")).TOKEN_SECRET : undefined) : null;
+const password = passwordForAuth(chosen || temporaryPassword(), secret);
 let error;
 if (creating) {
   ({ error } = await admin.createUser({ email, password, email_confirm: true, user_metadata: { display_name: name } }));

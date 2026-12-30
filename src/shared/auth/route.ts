@@ -4,19 +4,23 @@ import { type ZodType, z } from "zod";
 import { withActor } from "@/shared/db/client";
 import { ApiError, invalid } from "@/shared/http/errors";
 import { parse, parseJson, respond, sameOrigin } from "@/shared/http/request";
-import { accountLabel, addressOf, minPassword, passwordForAuth } from "./account";
+import { accountLabel, addressOf, isLocal, minPassword } from "./account";
+import { passwordForAuth } from "./password";
 import { API_LIMIT_MS, type CookieStore, type Limit, limited } from "./session";
 
 /** Tên tài khoản hoặc email, thành địa chỉ mà Auth lưu. */
 export const email = z.string().transform(addressOf).pipe(z.email().max(254));
 
+/** Mật khẩu như Auth lưu, xem `./password`. */
+export const forAuth = (password: string) => passwordForAuth(password, isLocal() ? null : process.env.TOKEN_SECRET);
+
 /** Mật khẩu mới. Auth từ chối mật khẩu dài hơn 72 byte, vì bcrypt bỏ phần sau đó. */
 export const newPassword = z
   .string()
   .min(1, "Nhập mật khẩu mới.")
-  .refine((value) => value.length >= minPassword(), "Mật khẩu cần ít nhất 8 ký tự.")
+  .refine((value) => value.length >= minPassword(), `Mật khẩu cần ít nhất ${minPassword()} ký tự.`)
   .refine((value) => Buffer.byteLength(value) <= 72, "Mật khẩu quá dài.")
-  .transform(passwordForAuth);
+  .transform(forAuth);
 
 /** Thời gian chờ tối thiểu cho lệnh đặt mật khẩu: đã gửi đi thì phải biết kết quả, dù đã gần hết giờ. */
 export const PASSWORD_STEP_MS = 5000;

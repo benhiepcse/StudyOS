@@ -11,11 +11,7 @@ export const nameOnly = (address: string) => address.endsWith(DOMAIN);
 /** Thứ người dùng nhận ra: tên của họ, hoặc email. */
 export const accountLabel = (address: string) => (nameOnly(address) ? address.slice(0, -DOMAIN.length) : address);
 
-/** Mật khẩu mới phải dài ít nhất chừng này. App trên mạng: 8. Bản chạy trên máy: chủ app cho đặt dài bao nhiêu cũng được. */
-export const minPassword = (server = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "") => (/^http:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(server) ? 1 : 8);
-
-/**
- * Auth không nhận mật khẩu dưới 6 ký tự, nên mật khẩu ngắn (chỉ có ở bản trên máy) được nối thêm một đoạn cố định; việc
- * này KHÔNG làm nó khó đoán hơn.
- */
-export const passwordForAuth = (password: string) => (password.length < 8 ? `studyos-short:${password}` : password);
+/** Bản chạy trên máy, không phải app trên mạng. */
+export const isLocal = (server = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "") => /^http:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(server);
+/** Mật khẩu mới phải dài ít nhất chừng này. App trên mạng: 4. Bản chạy trên máy: chủ app cho đặt dài bao nhiêu cũng được. */
+export const minPassword = (server?: string) => (isLocal(server) ? 1 : 4);
